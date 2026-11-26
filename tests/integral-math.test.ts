@@ -45,7 +45,7 @@ describe("iterated integrals", () => {
   it("gives each region's area in both orders", () => {
     for (const region of regions) {
       for (const sweep of ["horizontal", "vertical"] as const satisfies readonly Sweep[]) {
-        expect(total(region, sweep, "one")).toBeCloseTo(areas[region], 3);
+        expect(total(region, sweep, "one")).toBeCloseTo(areas[region], 6);
       }
     }
   });

@@ -64,6 +64,9 @@ export const GRID_COUNT_MAX = 12;
 /** Default Simpson panels for area integrals. */
 export const SIMPSON_PANELS = 64;
 
+/** Smallest plotted error on the logarithmic Volume inset. */
+export const VOLUME_ERROR_FLOOR = 1e-12;
+
 DoubleIntegralBuilderNamespace.register("DoubleIntegralBuilderConstants", {
   SCREEN_VIEW_MARGIN,
   PANEL_CORNER_RADIUS,

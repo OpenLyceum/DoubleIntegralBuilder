@@ -26,7 +26,8 @@
         "lowerLeft": "Lower-left corner",
         "lowerRight": "Lower-right corner",
         "upperLeft": "Upper-left corner",
-        "errorPlot": "|error| for n × n columns"
+        "errorPlot": "|error| for n × n columns",
+        "errorFloor": "The error plot groups exact results and errors of 10⁻¹² or less at its lower limit."
       }
     },
     "bounds": {

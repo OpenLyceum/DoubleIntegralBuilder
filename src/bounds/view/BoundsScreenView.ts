@@ -196,10 +196,17 @@ export class BoundsScreenView extends LabView {
             listParent,
             s.sweepStringProperty,
           ),
-          slider(s.sliceStringProperty, fractionProperty, 0.01, "", () => `${outerName()} = ${format(model.outer)}`, [
-            regionProperty,
-            sweepProperty,
-          ]),
+          slider(
+            s.sliceStringProperty,
+            fractionProperty,
+            0.01,
+            "",
+            () => `${outerName()} = ${format(model.outer)}`,
+            [regionProperty, sweepProperty],
+            () => {
+              playingProperty.value = false;
+            },
+          ),
           button(s.sweepButtonStringProperty, () => model.sweep()),
         ],
         readouts: [notationLine, active, inner, swept, whole],

@@ -26,7 +26,8 @@
         "lowerLeft": "Esquina inferior izquierda",
         "lowerRight": "Esquina inferior derecha",
         "upperLeft": "Esquina superior izquierda",
-        "errorPlot": "|error| para n × n columnas"
+        "errorPlot": "|error| para n × n columnas",
+        "errorFloor": "La gráfica sitúa los resultados exactos y los errores de 10⁻¹² o menos en su límite inferior."
       }
     },
     "bounds": {

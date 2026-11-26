@@ -26,7 +26,8 @@
         "lowerLeft": "Coin inférieur gauche",
         "lowerRight": "Coin inférieur droit",
         "upperLeft": "Coin supérieur gauche",
-        "errorPlot": "|erreur| pour n × n colonnes"
+        "errorPlot": "|erreur| pour n × n colonnes",
+        "errorFloor": "Le graphique place les résultats exacts et les erreurs de 10⁻¹² ou moins à sa limite inférieure."
       }
     },
     "bounds": {

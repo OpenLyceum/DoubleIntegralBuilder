@@ -26,6 +26,7 @@ import {
   volumeEstimate,
 } from "../../common/model/IntegralMath.js";
 import { orthographic } from "../../common/Projection.js";
+import { VOLUME_ERROR_FLOOR } from "../../DoubleIntegralBuilderConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { VolumeModel } from "../model/VolumeModel.js";
 
@@ -130,12 +131,16 @@ function drawErrorInset(
   columns: number,
   rows: number,
   title: string,
+  floorLabel: string,
 ): void {
   const box = { left: 62, right: 205, top: 48, bottom: 128 };
   const counts = Array.from({ length: 12 }, (_, i) => i + 1);
   const errors = counts.map((n) =>
     Math.log10(
-      Math.max(1e-12, Math.abs(volumeEstimate(volumeCells(n, n, sampling, integrand)) - exactVolume(integrand))),
+      Math.max(
+        VOLUME_ERROR_FLOOR,
+        Math.abs(volumeEstimate(volumeCells(n, n, sampling, integrand)) - exactVolume(integrand)),
+      ),
     ),
   );
   const low = Math.floor(Math.min(...errors, -1));
@@ -163,7 +168,12 @@ function drawErrorInset(
   }
   plotLabel(context, title, [box.left - 4, box.top - 10], colors.ink);
   plotLabel(context, `1e${high}`, [box.left - 40, box.top + 4], colors.ink);
-  plotLabel(context, `1e${low}`, [box.left - 40, box.bottom], colors.ink);
+  plotLabel(
+    context,
+    low === Math.log10(VOLUME_ERROR_FLOOR) ? floorLabel : `1e${low}`,
+    [box.left - 56, box.bottom],
+    colors.ink,
+  );
   plotLabel(context, "n = 1", [box.left - 6, box.bottom + 15], colors.ink);
   plotLabel(context, "12", [box.right - 12, box.bottom + 15], colors.ink);
 }
@@ -185,85 +195,89 @@ export class VolumeScreenView extends LabView {
     const error = computed(properties, () => `ΔV = Σ − V = ${format(volumeEstimate(cells()) - exact(), 5)}`);
     const plain = (markup: string) => markup.replace(/<sup>([^<]*)<\/sup>/g, "^$1").replace(/<[^>]+>/g, "");
     const details = computed(
-      [estimate, error, columnsProperty, rowsProperty, samplingName, integrandProperty],
+      [estimate, error, columnsProperty, rowsProperty, samplingName, integrandProperty, s.errorFloorStringProperty],
       () =>
-        `f(x, y) = ${plain(integrandLabel(integrandProperty.value))}. ${format(columnsProperty.value)} × ${format(rowsProperty.value)}. ${samplingName.value}. ${plain(estimate.value)}. V = ${format(exact(), 5)}. ${plain(error.value)}.`,
+        `f(x, y) = ${plain(integrandLabel(integrandProperty.value))}. ${format(columnsProperty.value)} × ${format(rowsProperty.value)}. ${samplingName.value}. ${plain(estimate.value)}. V = ${format(exact(), 5)}. ${plain(error.value)}. ${s.errorFloorStringProperty.value}`,
     );
-    const plot = new PlotCanvas(properties, (context, colors) => {
-      const project = orthographic(rotationProperty.value, 27, 122, [369, 355]);
-      const floor: Point3[] = [
-        [0, 0, 0],
-        [1, 0, 0],
-        [1, 1, 0],
-        [0, 1, 0],
-      ];
-      // Scale heights so the tallest point of the roof stands about 1.5 units high.
-      const integrand = integrandProperty.value;
-      const zScale = 1.5 / roofHeight(integrand);
-      const xy = ([x, y, z]: Point3) => project([x, y, z * zScale]).point;
-      drawTurntable(context, rotationProperty.value, xy, colors.ink);
-      line(context, [...floor, floor[0] as Point3].map(xy), colors.ink, 2);
-      const crowded = columnsProperty.value * rowsProperty.value > 64;
-      const faces = cells().flatMap(({ x, y, width, depth, height, sampleX, sampleY }) => {
-        const a: Point3 = [x, y, 0];
-        const b: Point3 = [x + width, y, 0];
-        const c: Point3 = [x + width, y + depth, 0];
-        const d: Point3 = [x, y + depth, 0];
-        const raised = ([u, v]: Point3): Point3 => [u, v, height];
-        return [
-          {
-            corners: [raised(a), raised(b), raised(c), raised(d)],
-            fill: colors.accent,
-            sample: raised([sampleX, sampleY, 0]),
-          },
-          { corners: [a, b, raised(b), raised(a)], fill: colors.ink },
-          { corners: [b, c, raised(c), raised(b)], fill: colors.ink },
-          { corners: [c, d, raised(d), raised(c)], fill: colors.ink },
-          { corners: [a, d, raised(d), raised(a)], fill: colors.ink },
-        ].map((face) => ({
-          ...face,
-          depth:
-            face.corners.reduce((total, p) => total + project([p[0], p[1], p[2] * zScale]).depth, 0) /
-            face.corners.length,
-        }));
-      });
-      faces.sort((a, b) => a.depth - b.depth);
-      for (const face of faces) {
-        context.globalAlpha = face.sample ? 0.72 : 0.19;
-        line(context, face.corners.map(xy), colors.background, 1, face.fill);
-        context.globalAlpha = 1;
-        if (face.sample) {
-          dot(context, xy(face.sample), colors.background, crowded ? 1.3 : 2.3);
+    const plot = new PlotCanvas(
+      [...properties, s.errorPlotStringProperty, s.errorFloorStringProperty],
+      (context, colors) => {
+        const project = orthographic(rotationProperty.value, 27, 122, [369, 355]);
+        const floor: Point3[] = [
+          [0, 0, 0],
+          [1, 0, 0],
+          [1, 1, 0],
+          [0, 1, 0],
+        ];
+        // Scale heights so the tallest point of the roof stands about 1.5 units high.
+        const integrand = integrandProperty.value;
+        const zScale = 1.5 / roofHeight(integrand);
+        const xy = ([x, y, z]: Point3) => project([x, y, z * zScale]).point;
+        drawTurntable(context, rotationProperty.value, xy, colors.ink);
+        line(context, [...floor, floor[0] as Point3].map(xy), colors.ink, 2);
+        const crowded = columnsProperty.value * rowsProperty.value > 64;
+        const faces = cells().flatMap(({ x, y, width, depth, height, sampleX, sampleY }) => {
+          const a: Point3 = [x, y, 0];
+          const b: Point3 = [x + width, y, 0];
+          const c: Point3 = [x + width, y + depth, 0];
+          const d: Point3 = [x, y + depth, 0];
+          const raised = ([u, v]: Point3): Point3 => [u, v, height];
+          return [
+            {
+              corners: [raised(a), raised(b), raised(c), raised(d)],
+              fill: colors.accent,
+              sample: raised([sampleX, sampleY, 0]),
+            },
+            { corners: [a, b, raised(b), raised(a)], fill: colors.ink },
+            { corners: [b, c, raised(c), raised(b)], fill: colors.ink },
+            { corners: [c, d, raised(d), raised(c)], fill: colors.ink },
+            { corners: [a, d, raised(d), raised(a)], fill: colors.ink },
+          ].map((face) => ({
+            ...face,
+            depth:
+              face.corners.reduce((total, p) => total + project([p[0], p[1], p[2] * zScale]).depth, 0) /
+              face.corners.length,
+          }));
+        });
+        faces.sort((a, b) => a.depth - b.depth);
+        for (const face of faces) {
+          context.globalAlpha = face.sample ? 0.72 : 0.19;
+          line(context, face.corners.map(xy), colors.background, 1, face.fill);
+          context.globalAlpha = 1;
+          if (face.sample) {
+            dot(context, xy(face.sample), colors.background, crowded ? 1.3 : 2.3);
+          }
         }
-      }
 
-      // The actual roof is the orange wireframe, independent of the estimates.
-      context.globalAlpha = 0.82;
-      for (let i = 0; i <= 4; i++) {
-        for (const swap of [false, true]) {
-          const curve = Array.from({ length: 25 }, (_, j) => {
-            const x = swap ? j / 24 : i / 4;
-            const y = swap ? i / 4 : j / 24;
-            return xy([x, y, evaluate(integrand, x, y)]);
-          });
-          line(context, curve, colors.alternate, 1.35);
+        // The actual roof is the orange wireframe, independent of the estimates.
+        context.globalAlpha = 0.82;
+        for (let i = 0; i <= 4; i++) {
+          for (const swap of [false, true]) {
+            const curve = Array.from({ length: 25 }, (_, j) => {
+              const x = swap ? j / 24 : i / 4;
+              const y = swap ? i / 4 : j / 24;
+              return xy([x, y, evaluate(integrand, x, y)]);
+            });
+            line(context, curve, colors.alternate, 1.35);
+          }
         }
-      }
-      context.globalAlpha = 1;
-      drawFloorPlan(context, colors, cells(), columnsProperty.value, rowsProperty.value, crowded);
-      plotLabel(context, `z = ${canvasText(integrandLabel(integrand))}`, [16, 405], colors.alternate);
-      drawErrorInset(
-        context,
-        colors,
-        integrand,
-        samplingProperty.value,
-        columnsProperty.value,
-        rowsProperty.value,
-        s.errorPlotStringProperty.value,
-      );
-      plotLabel(context, "x", xy([1.2, 0, 0]), colors.ink);
-      plotLabel(context, "y", xy([0, 1.14, 0]), colors.ink);
-    });
+        context.globalAlpha = 1;
+        drawFloorPlan(context, colors, cells(), columnsProperty.value, rowsProperty.value, crowded);
+        plotLabel(context, `z = ${canvasText(integrandLabel(integrand))}`, [16, 405], colors.alternate);
+        drawErrorInset(
+          context,
+          colors,
+          integrand,
+          samplingProperty.value,
+          columnsProperty.value,
+          rowsProperty.value,
+          s.errorPlotStringProperty.value,
+          `≤ ${VOLUME_ERROR_FLOOR.toExponential()}`,
+        );
+        plotLabel(context, "x", xy([1.2, 0, 0]), colors.ink);
+        plotLabel(context, "y", xy([0, 1.14, 0]), colors.ink);
+      },
+    );
     // The drag's speed, measured each frame from the rotation it produced, carries
     // on after release. `angle` keeps the fractional rotation between frames.
     const spin = { dragging: false, velocity: 0, angle: rotationProperty.value, sampled: rotationProperty.value };

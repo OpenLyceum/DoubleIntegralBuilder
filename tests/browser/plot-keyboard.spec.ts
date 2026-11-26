@@ -1,5 +1,14 @@
 import { expect, test } from "@playwright/test";
 
+test("seeking the slice by keyboard cancels a sweep", async ({ page }) => {
+  await page.goto("/?ea&screens=2");
+  const slice = page.getByRole("slider", { name: "Slice", exact: true });
+  await page.getByRole("button", { name: "Sweep", exact: true }).press("Enter");
+  await slice.press("Home");
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(slice).toHaveAttribute("aria-valuenow", "0");
+});
+
 test("the slice grip moves along either arrow axis and stays inside the region", async ({ page }) => {
   await page.goto("/?ea&screens=2");
   const grip = page.getByRole("application", { name: "Slice grip", exact: true });

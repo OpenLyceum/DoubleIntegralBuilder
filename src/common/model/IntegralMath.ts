@@ -267,11 +267,25 @@ export function innerIntegral(region: RegionId, sweep: Sweep, integrand: Integra
  * so the kink at a split (x = 1) does not spoil the quadrature.
  */
 export function accumulated(region: RegionId, sweep: Sweep, integrand: Integrand, t: number): number {
-  return pieces(region, sweep).reduce(
-    (sum, piece) =>
-      sum + simpson((s) => innerIntegral(region, sweep, integrand, s), piece.from, Math.min(piece.to, t), 128),
-    0,
-  );
+  return pieces(region, sweep).reduce((sum, piece) => {
+    const span = Math.min(piece.to, t) - piece.from;
+    if (span <= 0) {
+      return sum;
+    }
+    // A squared-sine substitution smooths square-root bounds at either endpoint.
+    return (
+      sum +
+      simpson(
+        (angle) => {
+          const outer = piece.from + span * Math.sin(angle) ** 2;
+          return innerIntegral(region, sweep, integrand, outer) * span * Math.sin(2 * angle);
+        },
+        0,
+        Math.PI / 2,
+        2 * SIMPSON_PANELS,
+      )
+    );
+  }, 0);
 }
 
 /** The whole iterated integral over the region. */

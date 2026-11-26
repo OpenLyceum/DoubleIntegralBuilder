@@ -67,10 +67,12 @@ export function slider(
   suffix = "",
   display: (current: number) => string = (current) => `${format(current)}${suffix}`,
   dependencies: Dependencies = [],
+  startDrag?: () => void,
 ): VBox {
   const caption = computed([label, value, ...dependencies], () => `${label.value}  ${display(value.value)}`);
   const control = new HSlider(value, value.range, {
     accessibleName: label,
+    ...(startDrag && { startDrag }),
     keyboardStep: step,
     constrainValue: (next) => value.range.constrainValue(toFixedNumber(roundSymmetric(next / step) * step, 8)),
     pdomCreateAriaValueText: (current) => display(current ?? value.value),
