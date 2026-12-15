@@ -14,7 +14,7 @@ import {
   VBox,
 } from "scenerystack/scenery";
 import { ResetAllButton } from "scenerystack/scenery-phet";
-import { ScreenSummaryContent, ScreenView, type ScreenViewOptions } from "scenerystack/sim";
+import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
 import { ComboBox, HSlider, RectangularPushButton } from "scenerystack/sun";
 import Colors from "../DoubleIntegralBuilderColors.js";
 import {
@@ -33,6 +33,10 @@ import {
   LIGHT_SURFACE_TEXT_FILL,
 } from "./DoubleIntegralBuilderButtonOptions.js";
 import { DoubleIntegralBuilderPanel as LabPanel } from "./DoubleIntegralBuilderPanel.js";
+import {
+  DoubleIntegralBuilderScreenSummaryContent,
+  type SummaryStrings,
+} from "./DoubleIntegralBuilderScreenSummaryContent.js";
 
 type StringSource = string | TReadOnlyProperty<string>;
 type Dependencies = readonly TReadOnlyProperty<unknown>[];
@@ -120,12 +124,6 @@ export function button(label: TReadOnlyProperty<string>, listener: () => void): 
   });
 }
 
-type SummaryStrings = {
-  playAreaStringProperty: TReadOnlyProperty<string>;
-  controlAreaStringProperty: TReadOnlyProperty<string>;
-  interactionHintStringProperty: TReadOnlyProperty<string>;
-};
-
 type LabViewConfig = {
   title: TReadOnlyProperty<string>;
   summary: SummaryStrings;
@@ -142,12 +140,7 @@ export class LabView extends ScreenView {
   public constructor(config: LabViewConfig, options?: ScreenViewOptions) {
     super({
       ...options,
-      screenSummaryContent: new ScreenSummaryContent({
-        playAreaContent: config.summary.playAreaStringProperty,
-        controlAreaContent: config.summary.controlAreaStringProperty,
-        interactionHintContent: config.summary.interactionHintStringProperty,
-        currentDetailsContent: config.details,
-      }),
+      screenSummaryContent: new DoubleIntegralBuilderScreenSummaryContent(config.summary, config.details),
     });
 
     const bounds = this.layoutBounds;
