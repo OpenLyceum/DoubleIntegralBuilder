@@ -21,14 +21,23 @@
         "rotateFine": "Girar en pasos más pequeños",
         "rotateFineHelp": "Mantén pulsada Mayús para girar el sólido en pasos más pequeños.",
         "rotation": "Ángulo de visión",
+        "rotationHelpText": "Girar horizontalmente el gráfico 3D de columnas para observar la superficie y los puntos de muestreo.",
         "integrand": "Integrando",
+        "integrandHelpText": "Elegir la función z = f(x, y) que se integra sobre el cuadrado unidad.",
+        "samplingHelpText": "Elegir si cada columna toma la altura de la superficie en una esquina o en el punto medio.",
         "columns": "Columnas según x",
+        "columnsHelpText": "Fijar el número de subintervalos a lo largo del eje x.",
         "rows": "Columnas según y",
+        "rowsHelpText": "Fijar el número de subintervalos a lo largo del eje y.",
         "lowerLeft": "Esquina inferior izquierda",
         "lowerRight": "Esquina inferior derecha",
         "upperLeft": "Esquina superior izquierda",
         "errorPlot": "|error| para n × n columnas",
         "errorFloor": "La gráfica sitúa los resultados exactos y los errores de 10⁻¹² o menos en su límite inferior."
+      },
+      "responses": {
+        "integrandChanged": "Integrando actualizado; alturas de columnas y volumen exacto recalculados.",
+        "samplingChanged": "Punto de muestreo actualizado; suma de Riemann y gráfica de error refrescadas."
       }
     },
     "bounds": {
@@ -39,18 +48,28 @@
       },
       "controls": {
         "sliceGrip": "Asa del corte",
+        "sliceGripHelpText": "Mover el corte a través de la región con las flechas, o mantener Mayús para pasos más finos.",
         "sweep": "Dirección del corte",
+        "sweepHelpText": "Alternar entre el orden de integración horizontal (dx dy) y vertical (dy dx).",
         "horizontal": "Horizontal",
         "vertical": "Vertical",
         "region": "Región",
+        "regionHelpText": "Elegir la región de integración plana delimitada por dos curvas.",
         "integrand": "Integrando",
+        "integrandHelpText": "Elegir la función f(x, y) que se integra sobre la región seleccionada.",
         "slice": "Corte",
+        "sliceHelpText": "Mover el corte activo a lo largo del intervalo de integración exterior.",
         "sweepButton": "Barrer",
+        "sweepButtonHelpText": "Animar el corte a través de la región para ver crecer la integral acumulada.",
         "total": "Integral completa",
         "parabolaLine": "Entre x = y² y x = 2 − y",
         "triangle": "Triángulo 0 ≤ y ≤ x ≤ 1",
         "lens": "Entre y = x² y y = √x",
         "quarterDisk": "Cuarto de disco x² + y² ≤ 1"
+      },
+      "responses": {
+        "sweepChanged": "Dirección del corte cambiada; límites de la integral iterada actualizados.",
+        "sweepStarted": "Barriendo el corte a través de la región."
       }
     },
     "polar": {
@@ -61,9 +80,13 @@
       },
       "controls": {
         "region": "Región",
+        "regionHelpText": "Elegir la región de integración en coordenadas polares.",
         "integrand": "Integrando",
+        "integrandHelpText": "Elegir el integrando con simetría radial f(r).",
         "radial": "Divisiones radiales",
+        "radialHelpText": "Fijar el número de subdivisiones radiales concéntricas.",
         "angular": "Divisiones angulares",
+        "angularHelpText": "Fijar el número de sectores angulares en la región.",
         "sector": "Sector anular a ≤ r ≤ b, 0 ≤ θ ≤ β",
         "disk": "Disco unidad r ≤ 1",
         "annulus": "Corona 1/2 ≤ r ≤ 1",
@@ -72,14 +95,21 @@
         "cellPicker": "Selector de celda polar",
         "cellPickerHelp": "Usa las flechas izquierda y derecha para avanzar en θ, y arriba y abajo para avanzar en r.",
         "innerGrip": "Radio interior a",
+        "innerGripHelpText": "Ajustar el radio interior a del sector anular.",
         "outerGrip": "Radio exterior b",
+        "outerGripHelpText": "Ajustar el radio exterior b del sector anular.",
         "angleGrip": "Ángulo de apertura β",
+        "angleGripHelpText": "Ajustar el ángulo de apertura β del sector anular.",
         "polarSum": "Suma polar Σ f r Δr Δθ =",
         "naiveSum": "Sin la r: Σ f Δr Δθ =",
         "exact": "∬ f dA =",
         "cell": "Celda seleccionada: r̄ = {{r}}, Δr = {{dr}}, Δθ = {{dTheta}}",
         "cellArea": "Su área ½(r₂² − r₁²)Δθ = r̄ Δr Δθ = {{area}}",
         "cellNaive": "Sin la r queda Δr Δθ = {{naive}}"
+      },
+      "responses": {
+        "cellSelected": "Celda polar seleccionada; comparación de áreas con y sin r actualizada.",
+        "regionChanged": "Región polar actualizada; cuadrícula e integrales recalculadas."
       }
     }
   },

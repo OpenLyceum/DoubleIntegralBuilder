@@ -21,14 +21,23 @@
         "rotateFine": "Rotate in smaller steps",
         "rotateFineHelp": "Hold Shift while rotating the solid to take smaller steps.",
         "rotation": "View angle",
+        "rotationHelpText": "Rotate the 3D column plot horizontally to inspect the surface and sample points.",
         "integrand": "Integrand",
+        "integrandHelpText": "Choose the surface function z = f(x, y) to integrate over the unit square.",
+        "samplingHelpText": "Choose whether each column samples the surface height at a corner or at the midpoint.",
         "columns": "Columns along x",
+        "columnsHelpText": "Set the number of subintervals dividing the x-axis.",
         "rows": "Columns along y",
+        "rowsHelpText": "Set the number of subintervals dividing the y-axis.",
         "lowerLeft": "Lower-left corner",
         "lowerRight": "Lower-right corner",
         "upperLeft": "Upper-left corner",
         "errorPlot": "|error| for n × n columns",
         "errorFloor": "The error plot groups exact results and errors of 10⁻¹² or less at its lower limit."
+      },
+      "responses": {
+        "integrandChanged": "Integrand updated; column heights and exact volume recalculated.",
+        "samplingChanged": "Sample location updated; Riemann sum estimate and error plot refreshed."
       }
     },
     "bounds": {
@@ -39,18 +48,28 @@
       },
       "controls": {
         "sliceGrip": "Slice grip",
+        "sliceGripHelpText": "Move the slice across the region with the arrow keys, or hold Shift for finer steps.",
         "sweep": "Slice direction",
+        "sweepHelpText": "Switch between horizontal (dx dy) and vertical (dy dx) integration order.",
         "horizontal": "Horizontal",
         "vertical": "Vertical",
         "region": "Region",
+        "regionHelpText": "Choose the 2D integration region bounded by two curves.",
         "integrand": "Integrand",
+        "integrandHelpText": "Choose the function f(x, y) to integrate over the selected region.",
         "slice": "Slice",
+        "sliceHelpText": "Move the active slice across the outer integration interval.",
         "sweepButton": "Sweep",
+        "sweepButtonHelpText": "Animate the slice across the region to watch the accumulated integral grow.",
         "total": "Whole integral",
         "parabolaLine": "Between x = y² and x = 2 − y",
         "triangle": "Triangle 0 ≤ y ≤ x ≤ 1",
         "lens": "Between y = x² and y = √x",
         "quarterDisk": "Quarter disk x² + y² ≤ 1"
+      },
+      "responses": {
+        "sweepChanged": "Slice direction changed; iterated integral bounds updated.",
+        "sweepStarted": "Sweeping the slice across the region."
       }
     },
     "polar": {
@@ -61,9 +80,13 @@
       },
       "controls": {
         "region": "Region",
+        "regionHelpText": "Choose the polar integration region.",
         "integrand": "Integrand",
+        "integrandHelpText": "Choose the radially symmetric integrand f(r).",
         "radial": "Radial divisions",
+        "radialHelpText": "Set the number of concentric radial subdivisions.",
         "angular": "Angular divisions",
+        "angularHelpText": "Set the number of angular wedges around the region.",
         "sector": "Annular sector a ≤ r ≤ b, 0 ≤ θ ≤ β",
         "disk": "Unit disk r ≤ 1",
         "annulus": "Annulus 1/2 ≤ r ≤ 1",
@@ -72,14 +95,21 @@
         "cellPicker": "Polar cell picker",
         "cellPickerHelp": "Use the left and right arrow keys to step around in θ, and up and down to step out in r.",
         "innerGrip": "Inner radius a",
+        "innerGripHelpText": "Adjust the inner radius a of the annular sector.",
         "outerGrip": "Outer radius b",
+        "outerGripHelpText": "Adjust the outer radius b of the annular sector.",
         "angleGrip": "Opening angle β",
+        "angleGripHelpText": "Adjust the opening angle β of the annular sector.",
         "polarSum": "Polar sum Σ f r Δr Δθ =",
         "naiveSum": "Without the r: Σ f Δr Δθ =",
         "exact": "∬ f dA =",
         "cell": "Selected cell: r̄ = {{r}}, Δr = {{dr}}, Δθ = {{dTheta}}",
         "cellArea": "Its area ½(r₂² − r₁²)Δθ = r̄ Δr Δθ = {{area}}",
         "cellNaive": "Dropping r gives Δr Δθ = {{naive}}"
+      },
+      "responses": {
+        "cellSelected": "Polar cell selected; area comparison with and without r updated.",
+        "regionChanged": "Polar region updated; grid and integral readouts recalculated."
       }
     }
   },

@@ -68,14 +68,23 @@ export function slider(
   label: TReadOnlyProperty<string>,
   value: NumberProperty,
   step: number,
-  suffix = "",
-  display: (current: number) => string = (current) => `${format(current)}${suffix}`,
-  dependencies: Dependencies = [],
-  startDrag?: () => void,
+  options?: {
+    suffix?: string;
+    display?: (current: number) => string;
+    dependencies?: Dependencies;
+    startDrag?: () => void;
+    accessibleHelpText?: TReadOnlyProperty<string>;
+  },
 ): VBox {
+  const suffix = options?.suffix ?? "";
+  const display = options?.display ?? ((current: number) => `${format(current)}${suffix}`);
+  const dependencies = options?.dependencies ?? [];
+  const startDrag = options?.startDrag;
+  const accessibleHelpText = options?.accessibleHelpText;
   const caption = computed([label, value, ...dependencies], () => `${label.value}  ${display(value.value)}`);
   const control = new HSlider(value, value.range, {
     accessibleName: label,
+    ...(accessibleHelpText && { accessibleHelpText }),
     ...(startDrag && { startDrag }),
     keyboardStep: step,
     // Shift+arrow skips constrainValue, and its default range/100 step would leave a count slider
@@ -101,6 +110,7 @@ export function comboBox<T>(
   choices: readonly { value: T; label: StringSource; name?: StringSource }[],
   listParent: Node,
   accessibleName: TReadOnlyProperty<string>,
+  accessibleHelpText?: TReadOnlyProperty<string>,
 ): ComboBox<T> {
   return new ComboBox(
     property,
@@ -111,15 +121,27 @@ export function comboBox<T>(
       accessibleName: item.name ?? item.label,
     })),
     listParent,
-    { ...COMBO_BOX_OPTIONS, accessibleName, xMargin: 10, yMargin: 5, cornerRadius: 4 },
+    {
+      ...COMBO_BOX_OPTIONS,
+      accessibleName,
+      ...(accessibleHelpText && { accessibleHelpText }),
+      xMargin: 10,
+      yMargin: 5,
+      cornerRadius: 4,
+    },
   );
 }
 
 /** A push button with a text label. */
-export function button(label: TReadOnlyProperty<string>, listener: () => void): RectangularPushButton {
+export function button(
+  label: TReadOnlyProperty<string>,
+  listener: () => void,
+  accessibleHelpText?: TReadOnlyProperty<string>,
+): RectangularPushButton {
   return new RectangularPushButton({
     ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
     accessibleName: label,
+    ...(accessibleHelpText && { accessibleHelpText }),
     content: new Text(label, { font: "bold 15px sans-serif", maxWidth: 270, fill: LIGHT_SURFACE_TEXT_FILL }),
     xMargin: 10,
     yMargin: 7,
@@ -346,11 +368,15 @@ export function addPlotKeyboardDrag(
   target: Node,
   name: TReadOnlyProperty<string>,
   options: ConstructorParameters<typeof KeyboardDragListener>[0],
+  accessibleHelpText?: TReadOnlyProperty<string>,
 ): void {
   target.tagName = "div";
   target.ariaRole = "application";
   target.accessibleNameBehavior = (_node, nodeOptions, label) => ({ ...nodeOptions, ariaLabel: label });
   target.accessibleName = name;
+  if (accessibleHelpText) {
+    target.accessibleHelpText = accessibleHelpText;
+  }
   target.focusable = true;
   const listener = new KeyboardDragListener(options);
   target.addInputListener(listener);

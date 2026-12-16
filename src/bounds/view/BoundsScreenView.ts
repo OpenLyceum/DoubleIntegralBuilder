@@ -2,6 +2,7 @@ import { Multilink } from "scenerystack/axon";
 import { Range, toFixedNumber, Vector2 } from "scenerystack/dot";
 import { Node } from "scenerystack/scenery";
 import type { ScreenViewOptions } from "scenerystack/sim";
+import { Utterance } from "scenerystack/utterance-queue";
 import {
   addPlotDrag,
   addPlotKeyboardDrag,
@@ -48,7 +49,7 @@ const plain = (markup: string) =>
 export class BoundsScreenView extends LabView {
   public constructor(model: BoundsModel, options?: ScreenViewOptions) {
     const manager = StringManager.getInstance();
-    const { controls: s, screenSummary } = manager.getBoundsA11yStrings();
+    const { controls: s, responses, screenSummary } = manager.getBoundsA11yStrings();
     const { regionProperty, integrandProperty, sweepProperty, fractionProperty, playingProperty, properties } = model;
     const region = () => regionProperty.value;
     const sweep = () => sweepProperty.value;
@@ -140,21 +141,26 @@ export class BoundsScreenView extends LabView {
     addPlotDrag(plot, "pointer", moveSlice);
     const grip = new PlotGrip(plot, moveSlice, () => active.value);
     // Either pair of arrow keys moves the slice along the outer variable.
-    addPlotKeyboardDrag(grip, s.sliceGripStringProperty, {
-      dragDelta: 0.05,
-      shiftDragDelta: 0.01,
-      positionProperty: {
-        get value() {
-          return new Vector2(fractionProperty.value, -fractionProperty.value);
-        },
-        set value(position: Vector2) {
-          playingProperty.value = false;
-          const current = fractionProperty.value;
-          const next = position.x !== current ? position.x : -position.y;
-          fractionProperty.value = fractionProperty.range.constrainValue(toFixedNumber(next, 3));
+    addPlotKeyboardDrag(
+      grip,
+      s.sliceGripStringProperty,
+      {
+        dragDelta: 0.05,
+        shiftDragDelta: 0.01,
+        positionProperty: {
+          get value() {
+            return new Vector2(fractionProperty.value, -fractionProperty.value);
+          },
+          set value(position: Vector2) {
+            playingProperty.value = false;
+            const current = fractionProperty.value;
+            const next = position.x !== current ? position.x : -position.y;
+            fractionProperty.value = fractionProperty.range.constrainValue(toFixedNumber(next, 3));
+          },
         },
       },
-    });
+      s.sliceGripHelpTextStringProperty,
+    );
     Multilink.multilink(properties, () => {
       const t = model.outer;
       const [min, max] = sliceBounds(region(), sweep(), t);
@@ -163,6 +169,15 @@ export class BoundsScreenView extends LabView {
       grip.cursor = horizontal() ? "ns-resize" : "ew-resize";
     });
     const listParent = new Node();
+    const sweepStartedUtterance = new Utterance({ alert: responses.sweepStartedStringProperty });
+    const sweepButton = button(
+      s.sweepButtonStringProperty,
+      () => {
+        model.sweep();
+        sweepButton.addAccessibleContextResponse(sweepStartedUtterance);
+      },
+      s.sweepButtonHelpTextStringProperty,
+    );
     super(
       {
         title: manager.getScreenNames().boundsStringProperty,
@@ -176,6 +191,7 @@ export class BoundsScreenView extends LabView {
             regions.map((id: RegionId) => ({ value: id, label: s[`${id}StringProperty`] })),
             listParent,
             s.regionStringProperty,
+            s.regionHelpTextStringProperty,
           ),
           comboBox(
             integrandProperty,
@@ -186,6 +202,7 @@ export class BoundsScreenView extends LabView {
             })),
             listParent,
             s.integrandStringProperty,
+            s.integrandHelpTextStringProperty,
           ),
           comboBox(
             sweepProperty,
@@ -195,24 +212,30 @@ export class BoundsScreenView extends LabView {
             })),
             listParent,
             s.sweepStringProperty,
+            s.sweepHelpTextStringProperty,
           ),
-          slider(
-            s.sliceStringProperty,
-            fractionProperty,
-            0.01,
-            "",
-            () => `${outerName()} = ${format(model.outer)}`,
-            [regionProperty, sweepProperty],
-            () => {
+          slider(s.sliceStringProperty, fractionProperty, 0.01, {
+            display: () => `${outerName()} = ${format(model.outer)}`,
+            dependencies: [regionProperty, sweepProperty],
+            startDrag: () => {
               playingProperty.value = false;
             },
-          ),
-          button(s.sweepButtonStringProperty, () => model.sweep()),
+            accessibleHelpText: s.sliceHelpTextStringProperty,
+          }),
+          sweepButton,
         ],
         readouts: [notationLine, active, inner, swept, whole],
         reset: () => model.reset(),
       },
       options,
     );
+    const sweepChangedUtterance = new Utterance({ alert: responses.sweepChangedStringProperty });
+    const onSweepChanged = () => this.addAccessibleContextResponse(sweepChangedUtterance);
+    sweepProperty.lazyLink(onSweepChanged);
+    this.addDisposable({
+      dispose: () => {
+        sweepProperty.unlink(onSweepChanged);
+      },
+    });
   }
 }

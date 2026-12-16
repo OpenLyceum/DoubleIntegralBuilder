@@ -1,6 +1,7 @@
 import { roundSymmetric, Vector2 } from "scenerystack/dot";
 import { Node } from "scenerystack/scenery";
 import type { ScreenViewOptions } from "scenerystack/sim";
+import { Utterance } from "scenerystack/utterance-queue";
 import {
   addPlotDrag,
   addPlotKeyboardDrag,
@@ -181,7 +182,7 @@ function drawErrorInset(
 export class VolumeScreenView extends LabView {
   public constructor(model: VolumeModel, options?: ScreenViewOptions) {
     const manager = StringManager.getInstance();
-    const { controls: s, screenSummary } = manager.getVolumeA11yStrings();
+    const { controls: s, responses, screenSummary } = manager.getVolumeA11yStrings();
     const { integrandProperty, columnsProperty, rowsProperty, samplingProperty, rotationProperty, properties } = model;
     const cells = () =>
       volumeCells(columnsProperty.value, rowsProperty.value, samplingProperty.value, integrandProperty.value);
@@ -307,20 +308,25 @@ export class VolumeScreenView extends LabView {
         }
       },
     );
-    addPlotKeyboardDrag(dragSurface, s.rotateSolidStringProperty, {
-      keyboardDragDirection: "leftRight",
-      dragDelta: 5,
-      shiftDragDelta: 1,
-      positionProperty: {
-        get value() {
-          return new Vector2(-rotationProperty.value, 0);
-        },
-        set value(position: Vector2) {
-          spin.velocity = 0;
-          rotationProperty.value = rotationProperty.range.constrainValue(-position.x);
+    addPlotKeyboardDrag(
+      dragSurface,
+      s.rotateSolidStringProperty,
+      {
+        keyboardDragDirection: "leftRight",
+        dragDelta: 5,
+        shiftDragDelta: 1,
+        positionProperty: {
+          get value() {
+            return new Vector2(-rotationProperty.value, 0);
+          },
+          set value(position: Vector2) {
+            spin.velocity = 0;
+            rotationProperty.value = rotationProperty.range.constrainValue(-position.x);
+          },
         },
       },
-    });
+      s.rotateSolidHelpStringProperty,
+    );
     const listParent = new Node();
     super(
       {
@@ -339,22 +345,39 @@ export class VolumeScreenView extends LabView {
             })),
             listParent,
             s.integrandStringProperty,
+            s.integrandHelpTextStringProperty,
           ),
-          slider(s.columnsStringProperty, columnsProperty, 1),
-          slider(s.rowsStringProperty, rowsProperty, 1),
+          slider(s.columnsStringProperty, columnsProperty, 1, { accessibleHelpText: s.columnsHelpTextStringProperty }),
+          slider(s.rowsStringProperty, rowsProperty, 1, { accessibleHelpText: s.rowsHelpTextStringProperty }),
           comboBox(
             samplingProperty,
             samplings.map((sampling: Sampling) => ({ value: sampling, label: s[`${sampling}StringProperty`] })),
             listParent,
             s.samplingStringProperty,
+            s.samplingHelpTextStringProperty,
           ),
-          slider(s.rotationStringProperty, rotationProperty, 5, "°"),
+          slider(s.rotationStringProperty, rotationProperty, 5, {
+            suffix: "°",
+            accessibleHelpText: s.rotationHelpTextStringProperty,
+          }),
         ],
         readouts: [estimate, exactLine, error],
         reset: () => model.reset(),
       },
       options,
     );
+    const integrandUtterance = new Utterance({ alert: responses.integrandChangedStringProperty });
+    const onIntegrandChanged = () => this.addAccessibleContextResponse(integrandUtterance);
+    integrandProperty.lazyLink(onIntegrandChanged);
+    const samplingUtterance = new Utterance({ alert: responses.samplingChangedStringProperty });
+    const onSamplingChanged = () => this.addAccessibleContextResponse(samplingUtterance);
+    samplingProperty.lazyLink(onSamplingChanged);
+    this.addDisposable({
+      dispose: () => {
+        integrandProperty.unlink(onIntegrandChanged);
+        samplingProperty.unlink(onSamplingChanged);
+      },
+    });
     this.spin = (dt) => {
       const rotation = rotationProperty.value;
       if (spin.dragging) {

@@ -3,6 +3,7 @@ import { Range, Vector2 } from "scenerystack/dot";
 import { StringUtils } from "scenerystack/phetcommon";
 import { DragListener, KeyboardListener, Node, Rectangle } from "scenerystack/scenery";
 import type { ScreenViewOptions } from "scenerystack/sim";
+import { Utterance } from "scenerystack/utterance-queue";
 import {
   addPlotKeyboardDrag,
   comboBox,
@@ -108,7 +109,7 @@ function scalarPosition(read: () => number, write: (value: number) => void) {
 export class PolarScreenView extends LabView {
   public constructor(model: PolarModel, options?: ScreenViewOptions) {
     const manager = StringManager.getInstance();
-    const { controls: s, screenSummary } = manager.getPolarA11yStrings();
+    const { controls: s, responses, screenSummary } = manager.getPolarA11yStrings();
     const { regionProperty, integrandProperty, radialProperty, angularProperty, properties } = model;
     const region = () => regionProperty.value;
     const integrand = () => integrandProperty.value;
@@ -184,6 +185,7 @@ export class PolarScreenView extends LabView {
       ariaRole: "application",
       focusable: true,
       accessibleName: s.cellPickerStringProperty,
+      accessibleHelpText: s.cellPickerHelpStringProperty,
       accessibleNameBehavior: (_node, behavior, label) => ({ ...behavior, ariaLabel: label }),
     });
     const pick = new DragListener({
@@ -249,30 +251,45 @@ export class PolarScreenView extends LabView {
       },
       () => `β = ${degrees(model.angleProperty.value)}`,
     );
-    addPlotKeyboardDrag(innerGrip, s.innerGripStringProperty, {
-      dragDelta: RADIUS_STEP,
-      shiftDragDelta: RADIUS_FINE_STEP,
-      positionProperty: scalarPosition(
-        () => model.innerRadiusProperty.value,
-        (value) => model.setInnerRadius(value),
-      ),
-    });
-    addPlotKeyboardDrag(outerGrip, s.outerGripStringProperty, {
-      dragDelta: RADIUS_STEP,
-      shiftDragDelta: RADIUS_FINE_STEP,
-      positionProperty: scalarPosition(
-        () => model.outerRadiusProperty.value,
-        (value) => model.setOuterRadius(value),
-      ),
-    });
-    addPlotKeyboardDrag(angleGrip, s.angleGripStringProperty, {
-      dragDelta: ANGLE_STEP,
-      shiftDragDelta: ANGLE_FINE_STEP,
-      positionProperty: scalarPosition(
-        () => model.angleProperty.value,
-        (value) => model.setAngle(value),
-      ),
-    });
+    addPlotKeyboardDrag(
+      innerGrip,
+      s.innerGripStringProperty,
+      {
+        dragDelta: RADIUS_STEP,
+        shiftDragDelta: RADIUS_FINE_STEP,
+        positionProperty: scalarPosition(
+          () => model.innerRadiusProperty.value,
+          (value) => model.setInnerRadius(value),
+        ),
+      },
+      s.innerGripHelpTextStringProperty,
+    );
+    addPlotKeyboardDrag(
+      outerGrip,
+      s.outerGripStringProperty,
+      {
+        dragDelta: RADIUS_STEP,
+        shiftDragDelta: RADIUS_FINE_STEP,
+        positionProperty: scalarPosition(
+          () => model.outerRadiusProperty.value,
+          (value) => model.setOuterRadius(value),
+        ),
+      },
+      s.outerGripHelpTextStringProperty,
+    );
+    addPlotKeyboardDrag(
+      angleGrip,
+      s.angleGripStringProperty,
+      {
+        dragDelta: ANGLE_STEP,
+        shiftDragDelta: ANGLE_FINE_STEP,
+        positionProperty: scalarPosition(
+          () => model.angleProperty.value,
+          (value) => model.setAngle(value),
+        ),
+      },
+      s.angleGripHelpTextStringProperty,
+    );
     innerGrip.cursor = "move";
     outerGrip.cursor = "move";
     angleGrip.cursor = "move";
@@ -302,6 +319,7 @@ export class PolarScreenView extends LabView {
             polarRegions.map((id: PolarRegion) => ({ value: id, label: s[`${id}StringProperty`] })),
             listParent,
             s.regionStringProperty,
+            s.regionHelpTextStringProperty,
           ),
           comboBox(
             integrandProperty,
@@ -312,15 +330,28 @@ export class PolarScreenView extends LabView {
             })),
             listParent,
             s.integrandStringProperty,
+            s.integrandHelpTextStringProperty,
           ),
-          slider(s.radialStringProperty, radialProperty, 1),
-          slider(s.angularStringProperty, angularProperty, 1),
+          slider(s.radialStringProperty, radialProperty, 1, { accessibleHelpText: s.radialHelpTextStringProperty }),
+          slider(s.angularStringProperty, angularProperty, 1, { accessibleHelpText: s.angularHelpTextStringProperty }),
         ],
         readouts: [notationLine, withR, withoutR, exact, cellLine, areaLine, naiveLine],
         reset: () => model.reset(),
       },
       options,
     );
+    const cellSelectedUtterance = new Utterance({ alert: responses.cellSelectedStringProperty });
+    const cellMultilink = Multilink.lazyMultilink([model.wedgeProperty, model.stepProperty], () => {
+      this.addAccessibleContextResponse(cellSelectedUtterance);
+    });
+    const regionChangedUtterance = new Utterance({ alert: responses.regionChangedStringProperty });
+    const onRegionChanged = () => this.addAccessibleContextResponse(regionChangedUtterance);
+    regionProperty.lazyLink(onRegionChanged);
+    this.addDisposable(cellMultilink, {
+      dispose: () => {
+        regionProperty.unlink(onRegionChanged);
+      },
+    });
   }
 }
 
