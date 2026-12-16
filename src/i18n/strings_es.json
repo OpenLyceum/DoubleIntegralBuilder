@@ -2,7 +2,8 @@
   "title": "Constructor de integrales dobles",
   "screens": {
     "volume": "Volumen",
-    "bounds": "Límites"
+    "bounds": "Límites",
+    "polar": "Polar"
   },
   "a11y": {
     "volume": {
@@ -50,6 +51,35 @@
         "triangle": "Triángulo 0 ≤ y ≤ x ≤ 1",
         "lens": "Entre y = x² y y = √x",
         "quarterDisk": "Cuarto de disco x² + y² ≤ 1"
+      }
+    },
+    "polar": {
+      "screenSummary": {
+        "playArea": "Una región del plano dividida en celdas polares por círculos y rayos, sombreada según el integrando, con una celda seleccionada resaltada y sus lados Δr y r Δθ marcados.",
+        "controlArea": "Elige la región y el integrando, fija las divisiones radiales y angulares, y compara la suma polar con y sin el factor r.",
+        "interactionHint": "Elige una celda cerca del centro y otra cerca del borde. ¿Por qué la exterior tiene más área con el mismo Δr y Δθ?"
+      },
+      "controls": {
+        "region": "Región",
+        "integrand": "Integrando",
+        "radial": "Divisiones radiales",
+        "angular": "Divisiones angulares",
+        "sector": "Sector anular a ≤ r ≤ b, 0 ≤ θ ≤ β",
+        "disk": "Disco unidad r ≤ 1",
+        "annulus": "Corona 1/2 ≤ r ≤ 1",
+        "cardioid": "Cardioide r ≤ 1 + cos θ",
+        "petal": "Pétalo de rosa r ≤ cos 2θ",
+        "cellPicker": "Selector de celda polar",
+        "cellPickerHelp": "Usa las flechas izquierda y derecha para avanzar en θ, y arriba y abajo para avanzar en r.",
+        "innerGrip": "Radio interior a",
+        "outerGrip": "Radio exterior b",
+        "angleGrip": "Ángulo de apertura β",
+        "polarSum": "Suma polar Σ f r Δr Δθ =",
+        "naiveSum": "Sin la r: Σ f Δr Δθ =",
+        "exact": "∬ f dA =",
+        "cell": "Celda seleccionada: r̄ = {{r}}, Δr = {{dr}}, Δθ = {{dTheta}}",
+        "cellArea": "Su área ½(r₂² − r₁²)Δθ = r̄ Δr Δθ = {{area}}",
+        "cellNaive": "Sin la r queda Δr Δθ = {{naive}}"
       }
     }
   },

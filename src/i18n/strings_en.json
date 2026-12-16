@@ -2,7 +2,8 @@
   "title": "Double Integral Builder",
   "screens": {
     "volume": "Volume",
-    "bounds": "Bounds"
+    "bounds": "Bounds",
+    "polar": "Polar"
   },
   "a11y": {
     "volume": {
@@ -50,6 +51,35 @@
         "triangle": "Triangle 0 ≤ y ≤ x ≤ 1",
         "lens": "Between y = x² and y = √x",
         "quarterDisk": "Quarter disk x² + y² ≤ 1"
+      }
+    },
+    "polar": {
+      "screenSummary": {
+        "playArea": "A region in the plane cut into polar cells by circles and rays, shaded by the integrand, with one selected cell outlined and its sides Δr and r Δθ marked.",
+        "controlArea": "Choose the region and the integrand, set the radial and angular divisions, and compare the polar sum with and without the factor r.",
+        "interactionHint": "Pick a cell near the center and one near the rim. Why does the outer one have more area for the same Δr and Δθ?"
+      },
+      "controls": {
+        "region": "Region",
+        "integrand": "Integrand",
+        "radial": "Radial divisions",
+        "angular": "Angular divisions",
+        "sector": "Annular sector a ≤ r ≤ b, 0 ≤ θ ≤ β",
+        "disk": "Unit disk r ≤ 1",
+        "annulus": "Annulus 1/2 ≤ r ≤ 1",
+        "cardioid": "Cardioid r ≤ 1 + cos θ",
+        "petal": "Rose petal r ≤ cos 2θ",
+        "cellPicker": "Polar cell picker",
+        "cellPickerHelp": "Use the left and right arrow keys to step around in θ, and up and down to step out in r.",
+        "innerGrip": "Inner radius a",
+        "outerGrip": "Outer radius b",
+        "angleGrip": "Opening angle β",
+        "polarSum": "Polar sum Σ f r Δr Δθ =",
+        "naiveSum": "Without the r: Σ f Δr Δθ =",
+        "exact": "∬ f dA =",
+        "cell": "Selected cell: r̄ = {{r}}, Δr = {{dr}}, Δθ = {{dTheta}}",
+        "cellArea": "Its area ½(r₂² − r₁²)Δθ = r̄ Δr Δθ = {{area}}",
+        "cellNaive": "Dropping r gives Δr Δθ = {{naive}}"
       }
     }
   },

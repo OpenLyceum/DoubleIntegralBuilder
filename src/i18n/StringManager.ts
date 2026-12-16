@@ -79,10 +79,12 @@ export class StringManager {
   public getScreenNames(): {
     readonly volumeStringProperty: ReadOnlyProperty<string>;
     readonly boundsStringProperty: ReadOnlyProperty<string>;
+    readonly polarStringProperty: ReadOnlyProperty<string>;
   } {
     return {
       volumeStringProperty: stringProperties.screens.volumeStringProperty,
       boundsStringProperty: stringProperties.screens.boundsStringProperty,
+      polarStringProperty: stringProperties.screens.polarStringProperty,
     };
   }
 
@@ -94,6 +96,11 @@ export class StringManager {
   /** Accessibility strings for the Bounds screen. */
   public getBoundsA11yStrings() {
     return stringProperties.a11y.bounds;
+  }
+
+  /** Accessibility strings for the Polar screen. */
+  public getPolarA11yStrings() {
+    return stringProperties.a11y.polar;
   }
 
   /**

@@ -242,7 +242,7 @@ export function sliceBounds(region: RegionId, sweep: Sweep, t: number): readonly
 }
 
 /** Composite Simpson's rule with an even number of panels. */
-function simpson(g: (t: number) => number, from: number, to: number, panels = SIMPSON_PANELS): number {
+export function simpson(g: (t: number) => number, from: number, to: number, panels = SIMPSON_PANELS): number {
   if (to <= from) {
     return 0;
   }

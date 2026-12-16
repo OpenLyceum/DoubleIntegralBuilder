@@ -10,10 +10,12 @@
  */
 
 import { BoundsModel } from "../src/bounds/model/BoundsModel.js";
+import { PolarModel } from "../src/polar/model/PolarModel.js";
 import { VolumeModel } from "../src/volume/model/VolumeModel.js";
 import { describeDisposalLeaks } from "./helpers/memoryLeak.js";
 
 describeDisposalLeaks([
   { name: "VolumeModel", create: () => new VolumeModel() },
   { name: "BoundsModel", create: () => new BoundsModel() },
+  { name: "PolarModel", create: () => new PolarModel() },
 ]);

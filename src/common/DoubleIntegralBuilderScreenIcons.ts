@@ -38,3 +38,11 @@ export function createBoundsIcon(): ScreenIcon {
     "M104 319 L445 319 M90 306 L90 60",
   );
 }
+
+export function createPolarIcon(): ScreenIcon {
+  return iconFrom(
+    "M274 300 L470 300 A196 196 0 0 0 372 130 Z",
+    "M372 130 L323 215 A98 98 0 0 1 372 300 M274 300 L421 215 A170 170 0 0 0 359 156",
+    "M60 300 L490 300 M274 330 L274 60",
+  );
+}

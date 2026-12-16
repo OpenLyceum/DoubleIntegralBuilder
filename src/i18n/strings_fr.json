@@ -2,7 +2,8 @@
   "title": "Constructeur d'intégrales doubles",
   "screens": {
     "volume": "Volume",
-    "bounds": "Bornes"
+    "bounds": "Bornes",
+    "polar": "Polaire"
   },
   "a11y": {
     "volume": {
@@ -50,6 +51,35 @@
         "triangle": "Triangle 0 ≤ y ≤ x ≤ 1",
         "lens": "Entre y = x² et y = √x",
         "quarterDisk": "Quart de disque x² + y² ≤ 1"
+      }
+    },
+    "polar": {
+      "screenSummary": {
+        "playArea": "Une région du plan découpée en cellules polaires par des cercles et des rayons, ombrée selon l’intégrande, avec une cellule sélectionnée encadrée et ses côtés Δr et r Δθ indiqués.",
+        "controlArea": "Choisis la région et l’intégrande, règle les divisions radiales et angulaires, et compare la somme polaire avec et sans le facteur r.",
+        "interactionHint": "Choisis une cellule près du centre et une près du bord. Pourquoi celle de l’extérieur a-t-elle plus d’aire pour les mêmes Δr et Δθ ?"
+      },
+      "controls": {
+        "region": "Région",
+        "integrand": "Intégrande",
+        "radial": "Divisions radiales",
+        "angular": "Divisions angulaires",
+        "sector": "Secteur annulaire a ≤ r ≤ b, 0 ≤ θ ≤ β",
+        "disk": "Disque unité r ≤ 1",
+        "annulus": "Couronne 1/2 ≤ r ≤ 1",
+        "cardioid": "Cardioïde r ≤ 1 + cos θ",
+        "petal": "Pétale de rose r ≤ cos 2θ",
+        "cellPicker": "Sélecteur de cellule polaire",
+        "cellPickerHelp": "Utilise les flèches gauche et droite pour avancer en θ, et haut et bas pour avancer en r.",
+        "innerGrip": "Rayon intérieur a",
+        "outerGrip": "Rayon extérieur b",
+        "angleGrip": "Angle d’ouverture β",
+        "polarSum": "Somme polaire Σ f r Δr Δθ =",
+        "naiveSum": "Sans le r : Σ f Δr Δθ =",
+        "exact": "∬ f dA =",
+        "cell": "Cellule sélectionnée : r̄ = {{r}}, Δr = {{dr}}, Δθ = {{dTheta}}",
+        "cellArea": "Son aire ½(r₂² − r₁²)Δθ = r̄ Δr Δθ = {{area}}",
+        "cellNaive": "Sans le r, on obtient Δr Δθ = {{naive}}"
       }
     }
   },

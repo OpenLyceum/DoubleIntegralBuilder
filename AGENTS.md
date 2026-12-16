@@ -17,6 +17,13 @@ Double Integral Builder (`double-integral-builder`) builds double integrals from
   - Each order is written as an iterated integral; the parabola-and-line region needs two pieces for vertical slices.
   - The slice runs over a fraction of the outer range, so it never leaves the region. Move it by grip, slider or tap, or press Sweep.
   - Readouts give the slice bounds, the inner integral at the slice, the integral accumulated so far (the swept part is shaded), and the whole integral.
+- **Polar:** dA = r dr dθ.
+  - Regions are α ≤ θ ≤ β, r_in(θ) ≤ r ≤ r_out(θ): an annular sector (default) whose radii a, b and opening angle β have grips (drag or arrow keys), the unit disk, the annulus ½ ≤ r ≤ 1, the cardioid r ≤ 1 + cos θ, and the rose petal r ≤ cos 2θ.
+  - Integrands depend on r only: 1, x² + y², e^(−(x² + y²)), 2 − √(x² + y²).
+  - m radial × n angular divisions. Each wedge's radial span is read at its middle angle, so curved boundaries are stepped.
+  - A cell picker (tap, or arrow keys: left/right in θ, up/down in r) outlines one cell and shows its area ½(r₂² − r₁²)Δθ = r̄ Δr Δθ beside Δr Δθ.
+  - Readouts: the iterated integral, Σ f r Δr Δθ, the same sum without r, and the exact integral (nested Simpson).
+  - With f = 1 the polar midpoint sum is exact whenever the radial bounds are constant, and over a full period even for the cardioid; tests use r² to see convergence.
 
 ## Key files
 
@@ -25,6 +32,8 @@ Double Integral Builder (`double-integral-builder`) builds double integrals from
 | `src/common/model/IntegralMath.ts` | Integrand library with exact square volumes, sample points and `volumeCells`, the region library (pieces for both orders with bound labels), `sliceBounds`, `innerIntegral`, `accumulated`, `total`, `notation` |
 | `src/volume/view/VolumeScreenView.ts` | Projected columns, roof wireframe, floor plan, error inset, rotation with inertia |
 | `src/bounds/view/BoundsScreenView.ts` | Region, swept area, slice and grip, iterated-integral readouts |
+| `src/common/model/PolarMath.ts` | Polar region and integrand libraries, `polarCells`, `cellArea`, `polarSum` (with or without r), `polarIntegral`, `polarNotation` |
+| `src/polar/view/PolarScreenView.ts` | Polar cells shaded by f, region outline, selected cell with Δr and r̄ Δθ labels, cell picker, sector grips |
 | `src/common/LabView.ts` | Shared layout and controls (this sim's fork adds `PlotGrip`, `addPlotDrag`, `addPlotKeyboardDrag`, a slider `display` mapping), plus `comboBox` and `button` |
 | `src/common/Projection.ts` | Orthographic projection, shared with Contour Explorer and Circulation Lab |
 

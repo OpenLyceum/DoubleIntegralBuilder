@@ -67,6 +67,17 @@ export const SIMPSON_PANELS = 64;
 /** Smallest plotted error on the logarithmic Volume inset. */
 export const VOLUME_ERROR_FLOOR = 1e-12;
 
+/** Polar screen: radial and angular division counts. */
+export const POLAR_RADIAL_DEFAULT = 4;
+export const POLAR_RADIAL_MAX = 12;
+export const POLAR_ANGULAR_DEFAULT = 8;
+export const POLAR_ANGULAR_MAX = 24;
+
+/** Polar screen: the adjustable sector's radii (plane units) and opening angle (rad). */
+export const SECTOR_RADIUS_MAX = 1.3;
+export const SECTOR_MIN_THICKNESS = 0.1;
+export const SECTOR_ANGLE_MIN = Math.PI / 12;
+
 DoubleIntegralBuilderNamespace.register("DoubleIntegralBuilderConstants", {
   SCREEN_VIEW_MARGIN,
   PANEL_CORNER_RADIUS,
@@ -82,4 +93,11 @@ DoubleIntegralBuilderNamespace.register("DoubleIntegralBuilderConstants", {
   GRID_COUNT_MIN,
   GRID_COUNT_MAX,
   SIMPSON_PANELS,
+  POLAR_RADIAL_DEFAULT,
+  POLAR_RADIAL_MAX,
+  POLAR_ANGULAR_DEFAULT,
+  POLAR_ANGULAR_MAX,
+  SECTOR_RADIUS_MAX,
+  SECTOR_MIN_THICKNESS,
+  SECTOR_ANGLE_MIN,
 });

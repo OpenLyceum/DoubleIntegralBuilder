@@ -2,13 +2,14 @@
 
 [![CI](../../actions/workflows/ci.yml/badge.svg)](../../actions/workflows/ci.yml)
 
-Estimate volumes and explore the bounds of double integrals.
+Estimate volumes, explore the bounds of double integrals, and see why polar area is r dr dθ.
 
 ## Features
 
 - Build a double Riemann sum with projected columns and compare it with the exact volume.
 - Switch between midpoint and upper-right samples, and refine the grid.
 - Sweep a curved region in both directions to see where one order of integration requires a split.
+- Cut a disk, annulus, cardioid, rose petal or reshapeable sector into polar cells, inspect any cell's area r̄ Δr Δθ, and compare the polar sum with the sum that drops r.
 - Keyboard controls and live screen-reader summaries
 - Default and projector color profiles
 

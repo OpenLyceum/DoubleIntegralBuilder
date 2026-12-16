@@ -24,6 +24,7 @@ import { Tandem } from "scenerystack/tandem";
 import { BoundsScreen } from "./bounds/BoundsScreen.js";
 import DoubleIntegralBuilderColors from "./DoubleIntegralBuilderColors.js";
 import { StringManager } from "./i18n/StringManager.js";
+import { PolarScreen } from "./polar/PolarScreen.js";
 import { DoubleIntegralBuilderPreferencesModel } from "./preferences/DoubleIntegralBuilderPreferencesModel.js";
 import { DoubleIntegralBuilderPreferencesNode } from "./preferences/DoubleIntegralBuilderPreferencesNode.js";
 import { VolumeScreen } from "./volume/VolumeScreen.js";
@@ -43,6 +44,11 @@ onReadyToLaunch(() => {
     new BoundsScreen({
       name: stringManager.getScreenNames().boundsStringProperty,
       tandem: Tandem.ROOT.createTandem("boundsScreen"),
+      backgroundColorProperty: DoubleIntegralBuilderColors.backgroundColorProperty,
+    }),
+    new PolarScreen({
+      name: stringManager.getScreenNames().polarStringProperty,
+      tandem: Tandem.ROOT.createTandem("polarScreen"),
       backgroundColorProperty: DoubleIntegralBuilderColors.backgroundColorProperty,
     }),
   ];

@@ -48,3 +48,33 @@ test("the solid rotates directly with coarse and fine keyboard steps", async ({ 
   await expect(angle).toHaveAttribute("aria-valuenow", "-39");
   await expect(solid).toBeFocused();
 });
+
+test("the polar cell picker steps in r and θ and reports the cell's area", async ({ page }) => {
+  await page.goto("/?ea&screens=3");
+  const picker = page.getByRole("application", { name: "Polar cell picker", exact: true });
+  const cell = (pattern: RegExp) => page.getByText(pattern).first();
+  // The default sector 0.4 ≤ r ≤ 1.2 in four steps: the outer cell is r̄ = 1.1.
+  await expect(cell(/Selected cell: r̄ = 1\.1, Δr = 0\.2/)).toBeAttached();
+  await picker.press("ArrowDown");
+  await expect(cell(/Selected cell: r̄ = 0\.9, Δr = 0\.2/)).toBeAttached();
+  // r̄ Δr Δθ = 0.9 × 0.2 × π/12.
+  await expect(cell(/r̄ Δr Δθ = 0\.0471/)).toBeAttached();
+  await expect(cell(/Δr Δθ = 0\.0524/)).toBeAttached();
+  await expect(picker).toBeFocused();
+});
+
+test("the sector grips reshape the region from the keyboard", async ({ page }) => {
+  await page.goto("/?ea&screens=3");
+  const outer = page.getByRole("application", { name: "Outer radius b", exact: true });
+  await outer.press("ArrowLeft");
+  await expect(page.getByText(/∫0\.4\^\(1\.15\) r dr dθ/).first()).toBeAttached();
+  const angle = page.getByRole("application", { name: "Opening angle β", exact: true });
+  for (let i = 0; i < 4; i++) {
+    await angle.press("ArrowRight");
+  }
+  // 2π/3 + 4 × π/24 = 5π/6.
+  await expect(page.getByText(/∫0\^\(5π\/6\)/).first()).toBeAttached();
+  await page.getByRole("button", { name: /^Region/ }).press("Enter");
+  await page.getByRole("option", { name: /Unit disk/ }).press("Enter");
+  await expect(outer).toBeHidden();
+});
