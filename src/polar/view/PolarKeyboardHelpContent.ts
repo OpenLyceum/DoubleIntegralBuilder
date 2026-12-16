@@ -1,5 +1,6 @@
 import {
   BasicActionsKeyboardHelpSection,
+  ComboBoxKeyboardHelpSection,
   KeyboardHelpIconFactory,
   KeyboardHelpSection,
   KeyboardHelpSectionRow,
@@ -13,7 +14,7 @@ export class PolarKeyboardHelpContent extends TwoColumnKeyboardHelpContent {
   public constructor() {
     const { controls } = StringManager.getInstance().getPolarA11yStrings();
     super(
-      [new BasicActionsKeyboardHelpSection()],
+      [new BasicActionsKeyboardHelpSection(), new ComboBoxKeyboardHelpSection()],
       [
         new KeyboardHelpSection(controls.cellPickerStringProperty, [
           KeyboardHelpSectionRow.labelWithIcon(

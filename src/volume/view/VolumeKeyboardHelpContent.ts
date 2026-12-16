@@ -1,5 +1,6 @@
 import {
   BasicActionsKeyboardHelpSection,
+  ComboBoxKeyboardHelpSection,
   KeyboardHelpIconFactory,
   KeyboardHelpSection,
   KeyboardHelpSectionRow,
@@ -12,7 +13,7 @@ export class VolumeKeyboardHelpContent extends TwoColumnKeyboardHelpContent {
   public constructor() {
     const { controls } = StringManager.getInstance().getVolumeA11yStrings();
     super(
-      [new BasicActionsKeyboardHelpSection()],
+      [new BasicActionsKeyboardHelpSection(), new ComboBoxKeyboardHelpSection()],
       [
         new SliderControlsKeyboardHelpSection(),
         new KeyboardHelpSection(controls.rotateSolidStringProperty, [
