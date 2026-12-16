@@ -78,6 +78,9 @@ export function slider(
     accessibleName: label,
     ...(startDrag && { startDrag }),
     keyboardStep: step,
+    // Shift+arrow skips constrainValue, and its default range/100 step would leave a count slider
+    // (step 1) between whole numbers. Other sliders keep the finer Shift step.
+    ...(step === 1 && { shiftKeyboardStep: step }),
     constrainValue: (next) => value.range.constrainValue(toFixedNumber(roundSymmetric(next / step) * step, 8)),
     pdomCreateAriaValueText: (current) => display(current ?? value.value),
     // The spoken value also depends on whatever `display` reads, such as the region.

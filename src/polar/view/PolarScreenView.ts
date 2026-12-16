@@ -237,9 +237,13 @@ export class PolarScreenView extends LabView {
       (x, y) => {
         const [px, py] = unproject(x, y);
         let angle = intoRange(Math.atan2(py, px), 0);
-        // Dragging past θ = 0 from a nearly closed sector closes it rather than snapping shut.
+        // Dragging past θ = 0 from a nearly closed sector closes it rather than snapping shut…
         if (model.angleProperty.value > 1.5 * Math.PI && angle < Math.PI / 2) {
           angle = TWO_PI;
+        }
+        // …and dragging back past θ = 0 from a narrow one keeps it narrow instead of flipping open.
+        if (model.angleProperty.value < Math.PI / 2 && angle > 1.5 * Math.PI) {
+          angle = 0;
         }
         model.setAngle(angle);
       },

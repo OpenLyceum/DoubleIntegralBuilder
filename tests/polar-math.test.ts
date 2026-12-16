@@ -90,6 +90,11 @@ describe("PolarModel", () => {
     model.regionProperty.value = "disk";
     model.moveSelection(-1, 0);
     expect(model.selection[0]).toBe(model.angularProperty.value - 1);
+    // The petal spans only π/2, so it stops at its tips too.
+    model.regionProperty.value = "petal";
+    model.wedgeProperty.value = 0;
+    model.moveSelection(-1, 0);
+    expect(model.selection[0]).toBe(0);
 
     model.reset();
     expect(model.regionProperty.value).toBe("sector");

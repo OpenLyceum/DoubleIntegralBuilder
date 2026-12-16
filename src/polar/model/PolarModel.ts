@@ -9,6 +9,7 @@ import {
   polarIntegrands,
   polarRegions,
   type SectorShape,
+  thetaRange,
 } from "../../common/model/PolarMath.js";
 import {
   GRID_COUNT_MIN,
@@ -92,7 +93,8 @@ export class PolarModel implements TModel {
   public moveSelection(dWedge: number, dStep: number): void {
     const [wedge, step] = this.selection;
     const n = this.angularProperty.value;
-    const closed = this.regionProperty.value !== "sector" || this.angleProperty.value >= 2 * Math.PI - 1e-9;
+    const [from, to] = thetaRange(this.regionProperty.value, this.shape);
+    const closed = to - from >= 2 * Math.PI - 1e-9;
     const nextWedge = closed ? (wedge + dWedge + n) % n : Math.max(0, Math.min(n - 1, wedge + dWedge));
     this.wedgeProperty.value = nextWedge;
     this.stepProperty.value = Math.max(0, Math.min(this.radialProperty.value - 1, step + dStep));
