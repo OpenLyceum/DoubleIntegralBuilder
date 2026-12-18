@@ -33,7 +33,17 @@
         "lowerRight": "Esquina inferior derecha",
         "upperLeft": "Esquina superior izquierda",
         "errorPlot": "|error| para n × n columnas",
-        "errorFloor": "La gráfica sitúa los resultados exactos y los errores de 10⁻¹² o menos en su límite inferior."
+        "errorFloor": "La gráfica sitúa los resultados exactos y los errores de 10⁻¹² o menos en su límite inferior.",
+        "predictVolume": "¿Estas columnas sobrestimarán el volumen, lo igualarán o lo subestimarán?",
+        "over": "Por encima",
+        "exact": "Exacto",
+        "under": "Por debajo",
+        "predictRight": "Correcto.",
+        "predictWrong": "No exactamente.",
+        "overAnswer": "Las columnas contienen más que el sólido: Σ > V.",
+        "exactAnswer": "Las columnas igualan exactamente al sólido: Σ = V.",
+        "underAnswer": "Las columnas contienen menos que el sólido: Σ < V.",
+        "gateVolume": "Predice primero: el volumen exacto, el error y su gráfica aparecen cuando respondas."
       },
       "responses": {
         "integrandChanged": "Integrando actualizado; alturas de columnas y volumen exacto recalculados.",

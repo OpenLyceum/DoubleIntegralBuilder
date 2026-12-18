@@ -33,7 +33,17 @@
         "lowerRight": "Lower-right corner",
         "upperLeft": "Upper-left corner",
         "errorPlot": "|error| for n × n columns",
-        "errorFloor": "The error plot groups exact results and errors of 10⁻¹² or less at its lower limit."
+        "errorFloor": "The error plot groups exact results and errors of 10⁻¹² or less at its lower limit.",
+        "predictVolume": "Will these columns overestimate, match or underestimate the volume?",
+        "over": "Over",
+        "exact": "Exact",
+        "under": "Under",
+        "predictRight": "Right.",
+        "predictWrong": "Not quite.",
+        "overAnswer": "The columns hold more than the solid: Σ > V.",
+        "exactAnswer": "The columns match the solid exactly: Σ = V.",
+        "underAnswer": "The columns hold less than the solid: Σ < V.",
+        "gateVolume": "Predict first: the exact volume, the error and the error plot appear once you answer."
       },
       "responses": {
         "integrandChanged": "Integrand updated; column heights and exact volume recalculated.",

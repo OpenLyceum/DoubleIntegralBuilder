@@ -37,6 +37,12 @@ Double Integral Builder (`double-integral-builder`) builds double integrals from
 | `src/common/LabView.ts` | Shared layout and controls (this sim's fork adds `PlotGrip`, `addPlotDrag`, `addPlotKeyboardDrag`, a slider `display` mapping), plus `comboBox` and `button` |
 | `src/common/Projection.ts` | Orthographic projection, shared with Contour Explorer and Circulation Lab |
 
+## Predict, then reveal
+
+Volume asks whether the columns will overestimate, match or underestimate the volume. The exact volume, ΔV and the error inset wait behind the gate. A new integrand or sample point asks again; a finer grid does not. The Bounds and Polar screens are not gated yet.
+
+`src/common/model/Prediction.ts` (the commitment and its verdict, judged when made; listed properties re-arm it) and `src/common/GatedNode.ts` (hides the evidence, on screen and in the PDOM, behind a dashed placeholder of the same size) are shared by the math sims. Keep the copies identical apart from the Colors import, and copy a fix to every sim that has them.
+
 ## Compliance carve-outs
 
 None yet.

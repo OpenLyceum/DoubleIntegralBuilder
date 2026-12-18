@@ -1,10 +1,13 @@
+import type { TReadOnlyProperty } from "scenerystack/axon";
 import { roundSymmetric, Vector2 } from "scenerystack/dot";
-import { Node } from "scenerystack/scenery";
+import { HBox, Node, RichText, VBox } from "scenerystack/scenery";
 import type { ScreenViewOptions } from "scenerystack/sim";
 import { Utterance } from "scenerystack/utterance-queue";
+import { GatedNode } from "../../common/GatedNode.js";
 import {
   addPlotDrag,
   addPlotKeyboardDrag,
+  button,
   comboBox,
   computed,
   dot,
@@ -27,9 +30,10 @@ import {
   volumeEstimate,
 } from "../../common/model/IntegralMath.js";
 import { orthographic } from "../../common/Projection.js";
+import Colors from "../../DoubleIntegralBuilderColors.js";
 import { VOLUME_ERROR_FLOOR } from "../../DoubleIntegralBuilderConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
-import type { VolumeModel } from "../model/VolumeModel.js";
+import { comparisons, type VolumeModel } from "../model/VolumeModel.js";
 
 type Point3 = readonly [number, number, number];
 const DEGREES_PER_PIXEL = 0.3;
@@ -183,7 +187,9 @@ export class VolumeScreenView extends LabView {
   public constructor(model: VolumeModel, options?: ScreenViewOptions) {
     const manager = StringManager.getInstance();
     const { controls: s, responses, screenSummary } = manager.getVolumeA11yStrings();
-    const { integrandProperty, columnsProperty, rowsProperty, samplingProperty, rotationProperty, properties } = model;
+    const { integrandProperty, columnsProperty, rowsProperty, samplingProperty, rotationProperty, prediction } = model;
+    const properties = [...model.properties, prediction.verdictProperty] as const;
+    const revealed = prediction.revealedProperty;
     const cells = () =>
       volumeCells(columnsProperty.value, rowsProperty.value, samplingProperty.value, integrandProperty.value);
     const exact = () => exactVolume(integrandProperty.value);
@@ -195,10 +201,34 @@ export class VolumeScreenView extends LabView {
     const exactLine = computed(properties, () => `V = ${format(exact(), 5)}`);
     const error = computed(properties, () => `ΔV = Σ − V = ${format(volumeEstimate(cells()) - exact(), 5)}`);
     const plain = (markup: string) => markup.replace(/<sup>([^<]*)<\/sup>/g, "^$1").replace(/<[^>]+>/g, "");
+    const feedback = computed(properties, () => {
+      const verdict = prediction.verdictProperty.value;
+      const answer = prediction.answeredAs;
+      if (verdict === null || answer === null) {
+        return "";
+      }
+      return `${verdict === "right" ? s.predictRightStringProperty.value : s.predictWrongStringProperty.value} ${
+        s[`${answer}AnswerStringProperty`].value
+      }`;
+    });
     const details = computed(
-      [estimate, error, columnsProperty, rowsProperty, samplingName, integrandProperty, s.errorFloorStringProperty],
-      () =>
-        `f(x, y) = ${plain(integrandLabel(integrandProperty.value))}. ${format(columnsProperty.value)} × ${format(rowsProperty.value)}. ${samplingName.value}. ${plain(estimate.value)}. V = ${format(exact(), 5)}. ${plain(error.value)}. ${s.errorFloorStringProperty.value}`,
+      [
+        estimate,
+        error,
+        columnsProperty,
+        rowsProperty,
+        samplingName,
+        integrandProperty,
+        s.errorFloorStringProperty,
+        feedback,
+      ],
+      () => {
+        const start = `f(x, y) = ${plain(integrandLabel(integrandProperty.value))}. ${format(columnsProperty.value)} × ${format(rowsProperty.value)}. ${samplingName.value}. ${plain(estimate.value)}.`;
+        // The volume and the error answer the prediction, so the description holds them back too.
+        return revealed.value
+          ? `${start} ${feedback.value} V = ${format(exact(), 5)}. ${plain(error.value)}. ${s.errorFloorStringProperty.value}`
+          : `${start} ${s.predictVolumeStringProperty.value} ${s.gateVolumeStringProperty.value}`;
+      },
     );
     const plot = new PlotCanvas(
       [...properties, s.errorPlotStringProperty, s.errorFloorStringProperty],
@@ -265,16 +295,18 @@ export class VolumeScreenView extends LabView {
         context.globalAlpha = 1;
         drawFloorPlan(context, colors, cells(), columnsProperty.value, rowsProperty.value, crowded);
         plotLabel(context, `z = ${canvasText(integrandLabel(integrand))}`, [16, 405], colors.alternate);
-        drawErrorInset(
-          context,
-          colors,
-          integrand,
-          samplingProperty.value,
-          columnsProperty.value,
-          rowsProperty.value,
-          s.errorPlotStringProperty.value,
-          `≤ ${VOLUME_ERROR_FLOOR.toExponential()}`,
-        );
+        if (revealed.value) {
+          drawErrorInset(
+            context,
+            colors,
+            integrand,
+            samplingProperty.value,
+            columnsProperty.value,
+            rowsProperty.value,
+            s.errorPlotStringProperty.value,
+            `≤ ${VOLUME_ERROR_FLOOR.toExponential()}`,
+          );
+        }
         plotLabel(context, "x", xy([1.2, 0, 0]), colors.ink);
         plotLabel(context, "y", xy([0, 1.14, 0]), colors.ink);
       },
@@ -327,6 +359,17 @@ export class VolumeScreenView extends LabView {
       },
       s.rotateSolidHelpStringProperty,
     );
+    const panelText = (value: TReadOnlyProperty<string>, bold = false) =>
+      new RichText(value, {
+        font: `${bold ? "bold " : ""}14px sans-serif`,
+        lineWrap: 300,
+        fill: Colors.textColorProperty,
+      });
+    const reading = (value: TReadOnlyProperty<string>) =>
+      new RichText(value, { font: "15px sans-serif", maxWidth: 300, fill: Colors.textColorProperty });
+    const comparisonButtons = comparisons.map((choice) =>
+      button(s[`${choice}StringProperty`], () => prediction.commit(choice), s.predictVolumeStringProperty),
+    );
     const listParent = new Node();
     super(
       {
@@ -360,8 +403,17 @@ export class VolumeScreenView extends LabView {
             suffix: "°",
             accessibleHelpText: s.rotationHelpTextStringProperty,
           }),
+          new RichText(estimate, { font: "bold 15px sans-serif", maxWidth: 300, fill: Colors.textColorProperty }),
+          panelText(s.predictVolumeStringProperty, true),
+          new HBox({ spacing: 8, children: comparisonButtons }),
+          panelText(feedback),
+          new GatedNode(
+            new VBox({ spacing: 8, align: "left", children: [reading(exactLine), reading(error)] }),
+            revealed,
+            s.gateVolumeStringProperty,
+          ),
         ],
-        readouts: [estimate, exactLine, error],
+        readouts: [],
         reset: () => model.reset(),
       },
       options,
