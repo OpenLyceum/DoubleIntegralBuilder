@@ -1,71 +1,50 @@
-# Implementation Notes — Double Integral Builder
+# Double Integral Builder — Implementation Notes
 
-## Architecture & File Map
+How the code is organised and why. The mathematics, ranges and defaults are in [model.md](model.md).
 
-The simulation follows the standard SceneryStack bootstrap chain (`src/main.ts` imports `src/brand.ts` → `src/splash.ts` → `src/assert.ts` → `src/init.ts` first) and registers three screens:
+## Architecture
 
-| Screen package | Model | View | Keyboard help |
-|---|---|---|---|
-| `src/volume/` | `VolumeModel.ts` | `VolumeScreenView.ts` | `VolumeKeyboardHelpContent.ts` |
-| `src/bounds/` | `BoundsModel.ts` | `BoundsScreenView.ts` | `BoundsKeyboardHelpContent.ts` |
-| `src/polar/` | `PolarModel.ts` | `PolarScreenView.ts` | `PolarKeyboardHelpContent.ts` |
+Three screens, `src/volume/`, `src/bounds/` and `src/polar/`, each with a model of input Properties and a view that draws one canvas plot. Readouts are computed on demand from two pure modules, which the unit tests exercise directly:
 
-Each screen directory also contains its `*Screen.ts` entry point (`VolumeScreen.ts`, `BoundsScreen.ts`, `PolarScreen.ts`).
+- `src/common/model/IntegralMath.ts`: Cartesian integrands with their exact square volumes, sample points, `volumeCells`/`volumeEstimate`, the region library (one list of pieces per slice order, each with its bound labels), `outerRange`, `sliceBounds`, `simpson`, `innerIntegral`, `accumulated`, `total`, `notation`.
+- `src/common/model/PolarMath.ts`: polar regions and radial integrands, `thetaRange`, `radialBounds`, `polarCells`, `cellArea`, `polarSum` (with or without \(r\)), `polarIntegral`, `polarNotation`.
 
-### Core & Shared Modules
+Models:
 
-- `src/DoubleIntegralBuilderConstants.ts`: Hoisted layout constants (`SCREEN_VIEW_MARGIN`, `PANEL_CORNER_RADIUS`, `PLOT_WIDTH = 590`, `PLOT_HEIGHT = 420`, `PLOT_MARGIN`, `PANEL_MIN_WIDTH`, `PANEL_GAP`, `TITLE_TO_PLOT_GAP`), animation/grid/quadrature constants (`SWEEP_SECONDS = 4`, `DEFAULT_COLUMNS = 4`, `DEFAULT_ROWS = 4`, `GRID_COUNT_MIN = 1`, `GRID_COUNT_MAX = 12`, `SIMPSON_PANELS = 64`, `VOLUME_ERROR_FLOOR = 1e-12`), and polar defaults/limits (`POLAR_RADIAL_DEFAULT = 4`, `POLAR_RADIAL_MAX = 12`, `POLAR_ANGULAR_DEFAULT = 8`, `POLAR_ANGULAR_MAX = 24`, `SECTOR_RADIUS_MAX = 1.3`, `SECTOR_MIN_THICKNESS = 0.1`, `SECTOR_ANGLE_MIN = Math.PI / 12`).
-- `src/DoubleIntegralBuilderColors.ts`: `ProfileColorProperty` definitions supporting default and Projector Mode profiles.
-- `src/DoubleIntegralBuilderNamespace.ts`: Simulation namespace registration.
-- `src/common/model/IntegralMath.ts`: Cartesian integrand library, sample-point offsets, `volumeCells`, `volumeEstimate`, 4-region library with piece definitions for both slice orders, `outerRange`, `sliceBounds`, `simpson`, `innerIntegral`, `accumulated`, `total`, and `notation`.
-- `src/common/model/PolarMath.ts`: Polar region and radial integrand libraries, `thetaRange`, `radialBounds`, `polarCells`, `cellArea`, `polarSum` (with or without the \(r\) factor), `polarIntegral`, and `polarNotation`.
-- `src/common/LabView.ts`: This sim’s extended fork of the shared `LabView` shell (`LabView`, `PlotCanvas`, `Plane`, `computed`, `format`, `slider` with custom `display` formatter, `startDrag` callback, and `shiftKeyboardStep: 1` for integer count sliders, `comboBox`, `button`, canvas primitives, plus `PlotGrip`, `addPlotDrag`, and `addPlotKeyboardDrag`).
-- `src/common/DoubleIntegralBuilderScreenSummaryContent.ts`: Shared `ScreenSummaryContent` subclass used by `LabView`.
-- `src/common/Projection.ts`: Orthographic 3D projection (`orthographic`) shared with `CirculationLab` and `ContourExplorer`.
-- `src/common/DoubleIntegralBuilderButtonOptions.ts`, `src/common/DoubleIntegralBuilderPanel.ts`, `src/common/DoubleIntegralBuilderScreenIcons.ts`: Shared button styles, panel wrapper, and screen icons.
+- `VolumeModel`: integrand, columns, rows, sample point, yaw, and a `Prediction` over/exact/under (`comparison` computes the true answer).
+- `BoundsModel`: region, integrand, slice direction, slice fraction, `playingProperty`; `step(dt)` runs Sweep.
+- `PolarModel`: region, integrand, \(m\), \(n\), sector \(a\), \(b\), \(\beta\), and the selected cell as `wedgeProperty`/`stepProperty`. `setInnerRadius`/`setOuterRadius` keep \(b - a \ge 0.1\); `selection` clamps the indices to the current grid; `moveSelection` wraps in \(\theta\) only on closed (\(2\pi\)) regions.
 
-## Rendering & Interaction Details
+`src/common/LabView.ts` is this sim's fork of the shared lab shell. On top of `LabView`, `PlotCanvas` and `Plane` it adds `PlotGrip`, `addPlotDrag`, `addPlotKeyboardDrag`, and a slider with a `display` mapping (shown and spoken text), `dependencies` for that text, a `startDrag` hook and whole-number Shift steps for count sliders. `src/common/Projection.ts` is shared with CirculationLab and ContourExplorer.
 
-- **Volume (`VolumeScreenView.ts`):**
-  - Projects the `m × n` column faces and top caps using `orthographic(yaw, 27, 122, [369, 355])`, painter-sorting all faces by average projected depth before drawing the orange roof wireframe (`5 × 5` curves), a front turntable cue (`drawTurntable`), a top-down floor plan (`drawFloorPlan`), and the log–log `|error|` vs `n` inset (`drawErrorInset`).
-  - Horizontal drag rotates the solid (`DEGREES_PER_PIXEL = 0.3`). During drag, `step(dt)` exponentially smooths angular velocity; after release above `MIN_FLICK_SPEED = 20°/s`, the solid coasts with exponential damping (`SPIN_FRICTION = 4 s⁻¹`) until speed falls below `MIN_SPIN_SPEED = 3°/s`, hits a yaw range limit, or is overridden by the slider/keyboard/Reset All.
-- **Bounds (`BoundsScreenView.ts`):**
-  - Draws the full region, shades the swept portion up to the active slice (`SWEPT_SAMPLES = 60`), marks piecewise split lines with dashed rules (e.g., `x = 1` on `parabolaLine`), and labels non-zero inner bound curves directly at the slice endpoints.
-  - `BoundsModel.step(dt)` drives the Sweep animation; dragging the plot, dragging the slice `PlotGrip`, pressing arrow keys on the grip, or dragging the slice slider immediately stops playback (`playingProperty.value = false`).
-- **Polar (`PolarScreenView.ts`):**
-  - Shades each polar cell with opacity proportional to \(f(\bar{r})\) relative to the maximum value on the grid, overlays the exact continuous region outline (`drawBoundary`, with no seam at \(\theta = 0\) on closed \(2\pi\) regions), and outlines the selected cell with \(\Delta r\) and \(\bar{r}\,\Delta\theta\) labels (`drawSelected`).
-  - On the `sector` region, three `PlotGrip` handles (`innerGrip`, `outerGrip`, `angleGrip`) sit above the cell picker and show hover/focus readouts (`a = …`, `b = …`, `β = …`); `angleGrip` includes wrap-around guards across \(\theta = 0\) so dragging past \(2\pi\) closes the sector rather than snapping shut.
+## Key design decisions
 
-## Interactive Handles & Keyboard Navigation
+- **Regions are lists of pieces per order.** A region whose vertical slices change formula (`parabolaLine` at \(x = 1\)) is two pieces; `sliceBounds`, `accumulated` and `notation` all walk the same list, so the readout, the shading and the written integral cannot disagree.
+- **The slice is stored as a fraction of the outer range,** not as a coordinate, so switching region or direction never leaves it outside the region. The slider's `display` shows (and speaks) the outer coordinate instead of the fraction.
+- **sin² substitution for outer integrals.** Square-root bounds have infinite slope at an end of the outer range; integrating in \(\phi\) with \(t = t_0 + \text{span}\sin^2\phi\) makes the integrand smooth so 128 Simpson panels converge.
+- **Polar cells read bounds at the wedge's middle angle.** Simple and honest about the stepping; the true outline is drawn on top so the gap is visible.
+- **Volume prediction re-arms on integrand and sample point only.** Students can refine the grid after answering to watch the error shrink without being asked again; the verdict stays the one judged at commit time.
+- **Display-only height scale on Volume** (tallest point 1.5 units, from a 21 × 21 grid) so every integrand fills the view; readouts never use it.
 
-| Screen | Direct pointer interaction | Keyboard interaction |
+## Rendering and interaction
+
+- **Volume:** columns and roof projected with `orthographic(yaw, 27, 122, [369, 355])`, faces painter-sorted by depth, then the roof wireframe, turntable cue, floor plan and (once revealed) the error inset. Horizontal drag turns the solid at 0.3° per pixel; a release faster than 20°/s keeps spinning with exponential friction (4 s⁻¹) until below 3°/s, at a yaw limit, or when the slider, keyboard or Reset All takes over.
+- **Bounds:** the swept part is shaded from 60 slice samples; dashed rules mark piece splits; the inner bound curves are labelled at the slice's ends. Any drag on the plot, the grip, its arrow keys or the slider stops a running Sweep.
+- **Polar:** cells shaded by \(f(\bar{r})\) relative to the largest value; the region outline is drawn as two curves on closed regions so there is no seam at \(\theta = 0\). On the sector, three `PlotGrip`s (\(a\), \(b\), \(\beta\)) sit above the cell picker and show their values on hover and focus. The \(\beta\) grip guards the wrap across \(\theta = 0\), so dragging past \(2\pi\) holds the sector closed instead of snapping it shut.
+
+## Accessibility
+
+| Screen | Pointer | Keyboard |
 |---|---|---|
-| **Volume** | Drag or flick horizontally across the plot (`addPlotDrag`) to rotate the 3D solid | Focus the plot (`addPlotKeyboardDrag`, `leftRight`, `5°` step / Shift `1°`) or use the Integrand, Columns, Rows, Sample point, and View angle controls (count sliders keep whole-number Shift steps) |
-| **Bounds** | Tap/drag anywhere on the plot or drag the slice `PlotGrip` (with live bounds readout) | Focus the slice `PlotGrip` (`addPlotKeyboardDrag`, `0.05` / Shift `0.01`, any arrow key moves along the outer axis) or use the Region, Integrand, Slice direction, Slice slider, and Sweep button |
-| **Polar** | Tap any polar cell to select it; on `sector`, drag `a`, `b`, or `β` `PlotGrip`s | Focus the cell picker (`arrowLeft`/`arrowRight` in \(\theta\), wrapping on closed regions; `arrowUp`/`arrowDown` in \(r\)), or tab to `outerGrip`, `innerGrip`, `angleGrip` (`plot.pdomOrder = [picker, outerGrip, innerGrip, angleGrip]`) and use arrow keys |
+| Volume | drag or flick on the plot to turn | arrow keys on the plot (5°, Shift 1°); controls; prediction buttons |
+| Bounds | tap or drag on the plot, or drag the slice grip | arrow keys on the grip move along the outer axis (0.05, Shift 0.01); slider; Sweep |
+| Polar | tap a cell; drag the sector grips | cell picker (left/right in \(\theta\), up/down in \(r\)); grips in the order `[picker, outerGrip, innerGrip, angleGrip]` (\(a\), \(b\): 0.05, Shift 0.01; \(\beta\): \(\pi/24\), Shift \(\pi/180\)) |
 
-## Accessibility, Localization & Preferences
+The Volume `GatedNode` hides the exact volume and \(\Delta V\) on screen and in the PDOM until the prediction is made; the error inset is drawn only once revealed. Integrand and sample-point changes are announced as context responses.
 
-- **PDOM structure:** `LabView` places `title`, `plot`, `panel`, `reset`, and `listParent` inside an inner `content` `Node` with `pdomOrder: [config.plot, panel, reset]`, avoiding setting `pdomOrder` directly on `ScreenView`.
-- **Summaries & keyboard help:** Live screen descriptions use `DoubleIntegralBuilderScreenSummaryContent`; each screen pairs with its own `*KeyboardHelpContent.ts`. The Bounds slice slider uses `pdomDependencies: [regionProperty, sweepProperty]` so ARIA value text tracks the displayed outer coordinate rather than the raw `[0, 1]` fraction.
-- **Localization:** Dynamic locale switching via `src/i18n/StringManager.ts` and `src/i18n/strings_en.json`, `src/i18n/strings_es.json`, and `src/i18n/strings_fr.json`.
-- **Preferences & query parameters:** `src/main.ts` enables Projector Mode, Interactive Highlights, and Dynamic Locale. Simulation-specific scaffolding lives in `src/preferences/DoubleIntegralBuilderPreferencesModel.ts`, `src/preferences/DoubleIntegralBuilderPreferencesNode.ts`, and `src/preferences/doubleIntegralBuilderQueryParameters.ts` (currently no custom preferences or public query parameters).
+## Testing
 
-## Disposal & Memory Management
-
-- `VolumeModel`, `BoundsModel`, and `PolarModel` each list all Axon properties in `readonly properties` and dispose them in `dispose()`.
-- `PlotCanvas`, `addPlotDrag`, `addPlotKeyboardDrag`, `PlotGrip`, and the Polar `picker` clean up their linked properties and input listeners via `addDisposable(...)`.
-
-## Tooling & Testing
-
-- **Runtime & stack:** Node `>=26`, TypeScript 7, Biome, Vite 8, SceneryStack 3, Knip (`npm run check:unused`), and dependency-cruiser (`npm run check:architecture`).
-- **Unit & model tests (Vitest + happy-dom):**
-  - `tests/setup.ts`: test environment setup.
-  - `tests/integral-math.test.ts`: covers Cartesian integrands, volume Riemann sums and midpoint convergence, region slice bounds, piece splits, and Fubini equivalence between horizontal and vertical sweep orders.
-  - `tests/polar-math.test.ts`: covers all 5 polar region areas, radial integrals over the unit disk, exact cell area identity \(\tfrac{1}{2}(r_2^2 - r_1^2)\Delta\theta = \bar{r}\,\Delta r\,\Delta\theta\), polar Riemann convergence vs missing-\(r\) divergence, `polarNotation`, and `PolarModel` thickness/selection invariants.
-  - `tests/memory-leak.test.ts` (with `tests/helpers/memoryLeak.ts`): verifies GC reclamation and disposal idempotency for `VolumeModel`, `BoundsModel`, and `PolarModel`.
-- **Policy & architecture tests:** `tests/architecture.node-test.ts` and `tests/biome-plugins.node-test.ts` (`npm run test:architecture`).
-- **Browser, soak & fuzz tests (Playwright / Vitest):**
-  - `tests/browser/plot-keyboard.spec.ts` (`npm run test:browser`): Playwright keyboard interaction coverage on plots and grips.
-  - `tests/soak/headless.soak.ts` (with `tests/helpers/headlessSoak.ts`) and `tests/soak/browser.spec.ts` (`npm run test:soak`).
-  - `tests/fuzz/fuzz.spec.ts` (`npm run test:fuzz`, `test:fuzz:quick`, `test:fuzz:long`).
+- `tests/integral-math.test.ts`: sample points per column; every integrand's exact volume, with corner and midpoint sums converging; each region's area in both orders; the same integral in both orders (Fubini); the two-piece split at \(x = 1\); accumulation up to the slice; the slice staying inside the region during a sweep.
+- `tests/polar-math.test.ts`: the polar regions' areas; radial integrals over the unit disk; the cell-area identity; exactness for constant radial bounds; convergence for a curved boundary while the sum without \(r\) converges to the wrong value; `polarNotation`; `PolarModel` thickness and selection clamping.
+- `tests/prediction.test.ts`, `tests/volume-prediction.test.ts`: the shared `Prediction`, and Volume re-arming on a new sample point but not a finer grid.
+- `tests/browser/plot-keyboard.spec.ts`: keyboard operation of the plot and grips in a real browser.
