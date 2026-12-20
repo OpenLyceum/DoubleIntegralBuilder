@@ -14,6 +14,7 @@ import { StringProperty } from "scenerystack/axon";
 import { Tandem } from "scenerystack/tandem";
 import { BoundsScreen } from "../../src/bounds/BoundsScreen.js";
 import DoubleIntegralBuilderColors from "../../src/DoubleIntegralBuilderColors.js";
+import { PolarScreen } from "../../src/polar/PolarScreen.js";
 import { VolumeScreen } from "../../src/volume/VolumeScreen.js";
 import { describeHeadlessSoak } from "../helpers/headlessSoak.js";
 
@@ -21,6 +22,7 @@ describeHeadlessSoak({
   screens: () => [
     new VolumeScreen({ name: new StringProperty("Volume"), tandem: Tandem.OPT_OUT }),
     new BoundsScreen({ name: new StringProperty("Bounds"), tandem: Tandem.OPT_OUT }),
+    new PolarScreen({ name: new StringProperty("Polar"), tandem: Tandem.OPT_OUT }),
   ],
   tracked: () => ({ DoubleIntegralBuilderColors }),
 });
