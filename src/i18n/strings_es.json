@@ -124,6 +124,7 @@
     }
   },
   "preferences": {
-    "title": "Simulación"
+    "title": "Simulación",
+    "predictFirst": "Predecir antes de que la pantalla Volumen muestre el volumen exacto y el error"
   }
 }

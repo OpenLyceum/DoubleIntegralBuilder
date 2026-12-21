@@ -1,4 +1,4 @@
-import type { TReadOnlyProperty } from "scenerystack/axon";
+import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { roundSymmetric, Vector2 } from "scenerystack/dot";
 import { HBox, Node, RichText, VBox } from "scenerystack/scenery";
 import type { ScreenViewOptions } from "scenerystack/sim";
@@ -33,6 +33,7 @@ import { orthographic } from "../../common/Projection.js";
 import Colors from "../../DoubleIntegralBuilderColors.js";
 import { VOLUME_ERROR_FLOOR } from "../../DoubleIntegralBuilderConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
+import type { DoubleIntegralBuilderPreferencesModel } from "../../preferences/DoubleIntegralBuilderPreferencesModel.js";
 import { comparisons, type VolumeModel } from "../model/VolumeModel.js";
 
 type Point3 = readonly [number, number, number];
@@ -184,12 +185,21 @@ function drawErrorInset(
 }
 
 export class VolumeScreenView extends LabView {
-  public constructor(model: VolumeModel, options?: ScreenViewOptions) {
+  public constructor(
+    model: VolumeModel,
+    preferences: DoubleIntegralBuilderPreferencesModel,
+    options?: ScreenViewOptions,
+  ) {
     const manager = StringManager.getInstance();
     const { controls: s, responses, screenSummary } = manager.getVolumeA11yStrings();
     const { integrandProperty, columnsProperty, rowsProperty, samplingProperty, rotationProperty, prediction } = model;
-    const properties = [...model.properties, prediction.verdictProperty] as const;
-    const revealed = prediction.revealedProperty;
+    const { predictFirstProperty } = preferences;
+    // With the "predict first" preference off, the evidence is shown without a prediction.
+    const revealedProperty = new DerivedProperty(
+      [prediction.revealedProperty, predictFirstProperty],
+      (committed, predictFirst) => committed || !predictFirst,
+    );
+    const properties = [...model.properties, prediction.verdictProperty, revealedProperty] as const;
     const cells = () =>
       volumeCells(columnsProperty.value, rowsProperty.value, samplingProperty.value, integrandProperty.value);
     const exact = () => exactVolume(integrandProperty.value);
@@ -221,12 +231,15 @@ export class VolumeScreenView extends LabView {
         integrandProperty,
         s.errorFloorStringProperty,
         feedback,
+        revealedProperty,
+        predictFirstProperty,
       ],
       () => {
         const start = `f(x, y) = ${plain(integrandLabel(integrandProperty.value))}. ${format(columnsProperty.value)} × ${format(rowsProperty.value)}. ${samplingName.value}. ${plain(estimate.value)}.`;
         // The volume and the error answer the prediction, so the description holds them back too.
-        return revealed.value
-          ? `${start} ${feedback.value} V = ${format(exact(), 5)}. ${plain(error.value)}. ${s.errorFloorStringProperty.value}`
+        const verdict = predictFirstProperty.value && feedback.value ? `${feedback.value} ` : "";
+        return revealedProperty.value
+          ? `${start} ${verdict}V = ${format(exact(), 5)}. ${plain(error.value)}. ${s.errorFloorStringProperty.value}`
           : `${start} ${s.predictVolumeStringProperty.value} ${s.gateVolumeStringProperty.value}`;
       },
     );
@@ -295,7 +308,7 @@ export class VolumeScreenView extends LabView {
         context.globalAlpha = 1;
         drawFloorPlan(context, colors, cells(), columnsProperty.value, rowsProperty.value, crowded);
         plotLabel(context, `z = ${canvasText(integrandLabel(integrand))}`, [16, 405], colors.alternate);
-        if (revealed.value) {
+        if (revealedProperty.value) {
           drawErrorInset(
             context,
             colors,
@@ -404,12 +417,19 @@ export class VolumeScreenView extends LabView {
             accessibleHelpText: s.rotationHelpTextStringProperty,
           }),
           new RichText(estimate, { font: "bold 15px sans-serif", maxWidth: 300, fill: Colors.textColorProperty }),
-          panelText(s.predictVolumeStringProperty, true),
-          new HBox({ spacing: 8, children: comparisonButtons }),
-          panelText(feedback),
+          new VBox({
+            spacing: 8,
+            align: "left",
+            visibleProperty: predictFirstProperty,
+            children: [
+              panelText(s.predictVolumeStringProperty, true),
+              new HBox({ spacing: 8, children: comparisonButtons }),
+              panelText(feedback),
+            ],
+          }),
           new GatedNode(
             new VBox({ spacing: 8, align: "left", children: [reading(exactLine), reading(error)] }),
-            revealed,
+            revealedProperty,
             s.gateVolumeStringProperty,
           ),
         ],
@@ -424,6 +444,7 @@ export class VolumeScreenView extends LabView {
     const samplingUtterance = new Utterance({ alert: responses.samplingChangedStringProperty });
     const onSamplingChanged = () => this.addAccessibleContextResponse(samplingUtterance);
     samplingProperty.lazyLink(onSamplingChanged);
+    this.addDisposable(revealedProperty);
     this.addDisposable({
       dispose: () => {
         integrandProperty.unlink(onIntegrandChanged);

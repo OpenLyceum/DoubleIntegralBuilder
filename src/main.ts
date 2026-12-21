@@ -33,10 +33,10 @@ onReadyToLaunch(() => {
   const stringManager = StringManager.getInstance();
 
   // Simulation-specific preferences; initial values come from doubleIntegralBuilderQueryParameters.
-  const simPreferences = new DoubleIntegralBuilderPreferencesModel();
+  const simPreferences = new DoubleIntegralBuilderPreferencesModel(Tandem.ROOT.createTandem("preferences"));
 
   const screens = [
-    new VolumeScreen({
+    new VolumeScreen(simPreferences, {
       name: stringManager.getScreenNames().volumeStringProperty,
       tandem: Tandem.ROOT.createTandem("volumeScreen"),
       backgroundColorProperty: DoubleIntegralBuilderColors.backgroundColorProperty,

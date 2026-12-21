@@ -32,6 +32,14 @@ Models:
 - **Bounds:** the swept part is shaded from 60 slice samples; dashed rules mark piece splits; the inner bound curves are labelled at the slice's ends. Any drag on the plot, the grip, its arrow keys or the slider stops a running Sweep.
 - **Polar:** cells shaded by \(f(\bar{r})\) relative to the largest value; the region outline is drawn as two curves on closed regions so there is no seam at \(\theta = 0\). On the sector, three `PlotGrip`s (\(a\), \(b\), \(\beta\)) sit above the cell picker and show their values on hover and focus. The \(\beta\) grip guards the wrap across \(\theta = 0\), so dragging past \(2\pi\) holds the sector closed instead of snapping it shut.
 
+## Preferences and query parameters
+
+| Query parameter | Type | Default | Preference | Effect |
+|---|---|---|---|---|
+| `predictFirst` | boolean | `true` | Preferences → Simulation checkbox, live | Volume asks for over/exact/under before showing the exact volume, ΔV and the error inset. Off: the evidence shows from the start and the prediction prompt, buttons and feedback are hidden. |
+
+The chain is `doubleIntegralBuilderQueryParameters` → `DoubleIntegralBuilderPreferencesModel.predictFirstProperty` (tandem `preferences.predictFirstProperty`) → `DoubleIntegralBuilderPreferencesNode` checkbox. `main.ts` builds one preferences model and passes it to `VolumeScreen`, whose view ORs `prediction.revealedProperty` with `!predictFirstProperty`; the shared `Prediction` is untouched. Switching the preference back on returns to whatever the student had committed.
+
 ## Accessibility
 
 | Screen | Pointer | Keyboard |
@@ -47,4 +55,5 @@ The Volume `GatedNode` hides the exact volume and \(\Delta V\) on screen and in 
 - `tests/integral-math.test.ts`: sample points per column; every integrand's exact volume, with corner and midpoint sums converging; each region's area in both orders; the same integral in both orders (Fubini); the two-piece split at \(x = 1\); accumulation up to the slice; the slice staying inside the region during a sweep.
 - `tests/polar-math.test.ts`: the polar regions' areas; radial integrals over the unit disk; the cell-area identity; exactness for constant radial bounds; convergence for a curved boundary while the sum without \(r\) converges to the wrong value; `polarNotation`; `PolarModel` thickness and selection clamping.
 - `tests/prediction.test.ts`, `tests/volume-prediction.test.ts`: the shared `Prediction`, and Volume re-arming on a new sample point but not a finer grid.
+- `tests/preferences.test.ts`: the preference starts from `predictFirst` and resets to it.
 - `tests/browser/plot-keyboard.spec.ts`: keyboard operation of the plot and grips in a real browser.
