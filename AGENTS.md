@@ -11,7 +11,7 @@ Double Integral Builder (`double-integral-builder`) builds double integrals from
   - Separate m × n column counts.
   - The sample point (four corners or the midpoint) comes from a combo box.
   - The solid turns by drag, flick or slider.
-  - A floor plan shows the sample points, and a log–log inset plots |error| against n for n × n columns, so the midpoint's second order stands out.
+  - A floor plan shows the sample points, and a log–log inset plots |error| against n for n × n columns, where the lower-left and upper-right corners of 1 + x² + y² are first order and the midpoint second order. The mixed corners are second order (or exact) by symmetry, and so is every corner for the sine integrand. A grid that is not n × n has no marker, and the plot says so.
 - **Bounds:** a region from a combo box: between x = y² and x = 2 − y, the triangle 0 ≤ y ≤ x ≤ 1, between y = x² and y = √x, or the quarter disk.
   - Choose an integrand and the slice direction.
   - Each order is written as an iterated integral; the parabola-and-line region needs two pieces for vertical slices.
@@ -23,7 +23,7 @@ Double Integral Builder (`double-integral-builder`) builds double integrals from
   - m radial × n angular divisions. Each wedge's radial span is read at its middle angle, so curved boundaries are stepped.
   - A cell picker (tap, or arrow keys: left/right in θ, up/down in r) outlines one cell and shows its area ½(r₂² − r₁²)Δθ = r̄ Δr Δθ beside Δr Δθ.
   - Readouts: the iterated integral, Σ f r Δr Δθ, the same sum without r, and the exact integral (nested Simpson).
-  - With f = 1 the polar midpoint sum is exact whenever the radial bounds are constant, and over a full period even for the cardioid; tests use r² to see convergence.
+  - With f = 1 the polar midpoint sum is exact whenever the radial bounds are constant, and over a full period even for the cardioid when n ≥ 3 (n = 1 reads it only at r = 0, so its cells collapse and the plot says why); tests use r² to see convergence.
 
 ## Key files
 
@@ -35,11 +35,12 @@ Double Integral Builder (`double-integral-builder`) builds double integrals from
 | `src/common/model/PolarMath.ts` | Polar region and integrand libraries, `polarCells`, `cellArea`, `polarSum` (with or without r), `polarIntegral`, `polarNotation` |
 | `src/polar/view/PolarScreenView.ts` | Polar cells shaded by f, region outline, selected cell with Δr and r̄ Δθ labels, cell picker, sector grips |
 | `src/common/LabView.ts` | Shared layout and controls (this sim's fork adds `PlotGrip`, `addPlotDrag`, `addPlotKeyboardDrag`, a slider `display` mapping), plus `comboBox` and `button` |
+| `src/common/spokenIntegral.ts`, `plainMarkup.ts` | Integrals in words for the descriptions, built from the bounds; formulas as plain text |
 | `src/common/Projection.ts` | Orthographic projection, shared with Contour Explorer and Circulation Lab |
 
 ## Predict, then reveal
 
-Volume asks whether the columns will overestimate, match or underestimate the volume. The exact volume, ΔV and the error inset wait behind the gate. A new integrand or sample point asks again; a finer grid does not. The Bounds and Polar screens are not gated yet.
+Volume asks whether the columns will overestimate, match or underestimate the volume. The exact volume, ΔV and the error inset wait behind the gate. A new integrand or sample point asks again; a finer grid does not, so the feedback names the grid it judged (`VolumeModel.judgedGridProperty`). The Bounds and Polar screens are not gated yet.
 
 The gate is a preference: `?predictFirst=false` (or Preferences → Simulation) shows the evidence from the start and hides the prediction prompt. `VolumeScreenView` derives its own revealed Property from the prediction and `predictFirstProperty`, so `Prediction.ts` stays identical to the other sims' copies.
 
@@ -47,7 +48,7 @@ The gate is a preference: `?predictFirst=false` (or Preferences → Simulation) 
 
 ## Compliance carve-outs
 
-None yet.
+- `.github/workflows/ci.yml`: passes `run-browser-tests: true`, so CI runs the Chromium specs in `tests/browser/`.
 
 ## Testing
 
