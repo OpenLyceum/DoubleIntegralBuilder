@@ -6,6 +6,7 @@ import type { ScreenViewOptions } from "scenerystack/sim";
 import { Utterance } from "scenerystack/utterance-queue";
 import {
   addPlotKeyboardDrag,
+  announcer,
   comboBox,
   computed,
   dot,
@@ -35,6 +36,8 @@ import {
   radialBounds,
   thetaRange,
 } from "../../common/model/PolarMath.js";
+import { plainMarkup as plain } from "../../common/plainMarkup.js";
+import { spokenPolarNotation } from "../../common/spokenIntegral.js";
 import { PLOT_HEIGHT, PLOT_WIDTH } from "../../DoubleIntegralBuilderConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { PolarModel } from "../model/PolarModel.js";
@@ -53,18 +56,10 @@ const RADIUS_FINE_STEP = 0.01;
 const ANGLE_STEP = Math.PI / 24;
 const ANGLE_FINE_STEP = Math.PI / 180;
 
-const superscripts: Record<string, string> = { "2": "²", "3": "³" };
-/**
- * Plain text for the description: <sup>2</sup> becomes ², a longer power becomes ^(…), innermost
- * first so e<sup>−r<sup>2</sup></sup> reads e^(−r²); other tags are dropped.
- */
-function plain(markup: string): string {
-  let text = markup;
-  for (let previous = ""; previous !== text; ) {
-    previous = text;
-    text = text.replace(/<sup>([^<]*)<\/sup>/g, (_, power: string) => superscripts[power] ?? `^(${power})`);
-  }
-  return text.replace(/<[^>]+>/g, "");
+/** "f = x² + y² = r²" as RichText; the constant 1 reads the same both ways, so it is written once. */
+function integrandText(id: PolarIntegrand): string {
+  const [cartesian, polar] = [polarIntegrandLabel(id), polarIntegrandInR(id)];
+  return cartesian === polar ? `f = ${polar}` : `f = ${cartesian} = ${polar}`;
 }
 
 const polarPoint = (r: number, theta: number): Point => [r * Math.cos(theta), r * Math.sin(theta)];
@@ -110,11 +105,12 @@ export class PolarScreenView extends LabView {
   public constructor(model: PolarModel, options?: ScreenViewOptions) {
     const manager = StringManager.getInstance();
     const { controls: s, responses, screenSummary } = manager.getPolarA11yStrings();
+    const common = Object.values(manager.getCommonA11yStrings());
     const { regionProperty, integrandProperty, radialProperty, angularProperty, properties } = model;
     const region = () => regionProperty.value;
     const integrand = () => integrandProperty.value;
 
-    const notationLine = computed(properties, () => polarNotation(region(), model.shape, integrand()));
+    const notationLine = computed(properties, () => polarNotation(region(), model.shape, integrand(), format));
     const withR = computed(
       [...properties, s.polarSumStringProperty],
       () => `${s.polarSumStringProperty.value} ${format(polarSum(model.cells, integrand()), 4)}`,
@@ -149,16 +145,21 @@ export class PolarScreenView extends LabView {
           })
         : "";
     });
-    const details = computed([notationLine, withR, withoutR, exact, cellLine, areaLine, naiveLine], () =>
+    const collapsedNote = computed([...properties, s.collapsedStringProperty], () =>
+      model.collapsed ? s.collapsedStringProperty.value : "",
+    );
+    const lines = [notationLine, withR, withoutR, exact, cellLine, areaLine, naiveLine, collapsedNote];
+    const details = computed([...lines, ...common], () =>
       [
-        `f = ${plain(polarIntegrandLabel(integrand()))} = ${plain(polarIntegrandInR(integrand()))}`,
-        plain(notationLine.value),
+        plain(integrandText(integrand())),
+        spokenPolarNotation(region(), model.shape, integrand(), format),
         withR.value,
         withoutR.value,
         exact.value,
         cellLine.value,
         areaLine.value,
         naiveLine.value,
+        collapsedNote.value,
       ]
         .filter(Boolean)
         .join(". "),
@@ -167,12 +168,14 @@ export class PolarScreenView extends LabView {
     // x reaches 2 for the cardioid and −1.3 for the widest sector; y stays within ±1.4.
     const plane = new Plane(new Range(-1.35, 2.25), new Range(-1.4, 1.4));
     const toPlot = (point: Point) => plane.project(point);
-    const plot = new PlotCanvas(properties, (context, colors) => {
+    const plot = new PlotCanvas([...properties, collapsedNote], (context, colors) => {
       plane.axes(context, colors);
       drawCells(context, colors, model.cells, integrand(), toPlot);
       drawBoundary(context, colors, region(), model, toPlot);
       const cell = model.selectedCell;
-      if (cell) {
+      if (collapsedNote.value) {
+        plotLabel(context, collapsedNote.value, [16, PLOT_HEIGHT - 12], colors.ink);
+      } else if (cell) {
         drawSelected(context, colors, cell, toPlot);
       }
     });
@@ -188,6 +191,7 @@ export class PolarScreenView extends LabView {
       accessibleHelpText: s.cellPickerHelpStringProperty,
       accessibleNameBehavior: (_node, behavior, label) => ({ ...behavior, ariaLabel: label }),
     });
+    const announceCell = announcer(picker, () => `${cellLine.value}. ${areaLine.value}`);
     const pick = new DragListener({
       start: (event) => {
         const local = plot.globalToLocalPoint(event.pointer.point);
@@ -201,6 +205,7 @@ export class PolarScreenView extends LabView {
         if (step >= 0) {
           model.wedgeProperty.value = wedge;
           model.stepProperty.value = step;
+          announceCell();
         }
       },
     });
@@ -214,6 +219,7 @@ export class PolarScreenView extends LabView {
           arrowDown: [0, -1],
         };
         model.moveSelection(...moves[pressed]);
+        announceCell();
       },
     });
     picker.addInputListener(pick);
@@ -263,6 +269,7 @@ export class PolarScreenView extends LabView {
         ),
       },
       s.innerGripHelpTextStringProperty,
+      innerGrip.announce,
     );
     addPlotKeyboardDrag(
       outerGrip,
@@ -276,6 +283,7 @@ export class PolarScreenView extends LabView {
         ),
       },
       s.outerGripHelpTextStringProperty,
+      outerGrip.announce,
     );
     addPlotKeyboardDrag(
       angleGrip,
@@ -289,6 +297,7 @@ export class PolarScreenView extends LabView {
         ),
       },
       s.angleGripHelpTextStringProperty,
+      angleGrip.announce,
     );
     innerGrip.cursor = "move";
     outerGrip.cursor = "move";
@@ -325,8 +334,8 @@ export class PolarScreenView extends LabView {
             integrandProperty,
             polarIntegrands.map((id: PolarIntegrand) => ({
               value: id,
-              label: `f = ${polarIntegrandLabel(id)} = ${polarIntegrandInR(id)}`,
-              name: `f = ${plain(polarIntegrandLabel(id))} = ${plain(polarIntegrandInR(id))}`,
+              label: integrandText(id),
+              name: plain(integrandText(id)),
             })),
             listParent,
             s.integrandStringProperty,
@@ -340,14 +349,10 @@ export class PolarScreenView extends LabView {
       },
       options,
     );
-    const cellSelectedUtterance = new Utterance({ alert: responses.cellSelectedStringProperty });
-    const cellMultilink = Multilink.lazyMultilink([model.wedgeProperty, model.stepProperty], () => {
-      this.addAccessibleContextResponse(cellSelectedUtterance);
-    });
     const regionChangedUtterance = new Utterance({ alert: responses.regionChangedStringProperty });
     const onRegionChanged = () => this.addAccessibleContextResponse(regionChangedUtterance);
     regionProperty.lazyLink(onRegionChanged);
-    this.addDisposable(cellMultilink, {
+    this.addDisposable({
       dispose: () => {
         regionProperty.unlink(onRegionChanged);
       },
@@ -403,15 +408,16 @@ function drawBoundary(
   }
 }
 
-/** The chosen cell, its sample point, and its sides Δr and r̄ Δθ. */
+/** The chosen cell, its sample point, and its side Δr and the arc through that point, of length r̄ Δθ. */
 function drawSelected(context: CanvasRenderingContext2D, colors: PlotColors, cell: PolarCell, project: Project): void {
   const outline = cellOutline(cell).map(project);
   line(context, [...outline, outline[0] ?? [0, 0]], colors.alternate, 3);
   dot(context, project(polarPoint(cell.r, cell.theta)), colors.alternate, 4);
-  // Labels sit just outside the cell: Δr beside its first radial side, r̄Δθ beyond its outer arc.
+  line(context, arc(cell.r, cell.theta1, cell.theta2).map(project), colors.alternate, 1.5);
+  // Labels sit just outside the cell: Δr beside its first radial side, r̄ Δθ past the end of the middle arc.
   const outward = 0.12;
   const [rx, ry] = project(polarPoint(cell.r, cell.theta1 - outward / Math.max(cell.r, 0.3)));
   plotLabel(context, "Δr", [rx - 8, ry + 5], colors.ink);
-  const [ax, ay] = project(polarPoint(cell.r2 + outward, cell.theta));
+  const [ax, ay] = project(polarPoint(cell.r, cell.theta2 + outward / Math.max(cell.r, 0.3)));
   plotLabel(context, "r̄ Δθ", [ax - 14, ay + 5], colors.ink);
 }

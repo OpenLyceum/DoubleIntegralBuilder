@@ -22,8 +22,11 @@ export class Prediction<T> {
   public readonly verdictProperty = new Property<PredictionVerdict | null>(null);
   /** True once the student has committed: the gated evidence is shown. */
   public readonly revealedProperty: TReadOnlyProperty<boolean>;
-  /** The answer when the student committed, for the feedback line. */
-  public answeredAs: T | null = null;
+  /**
+   * The answer when the student committed, for the feedback line. Feedback must depend on this as
+   * well as on the verdict: two commits in a row can both be right with different answers.
+   */
+  public readonly answeredAsProperty = new Property<T | null>(null);
   private readonly rearmListener = () => this.reset();
   private readonly answer: () => T;
   private readonly rearmOn: readonly TReadOnlyProperty<unknown>[];
@@ -41,16 +44,21 @@ export class Prediction<T> {
     }
   }
 
+  /** The current value of `answeredAsProperty`. */
+  public get answeredAs(): T | null {
+    return this.answeredAsProperty.value;
+  }
+
   /** Records the choice and judges it against the current answer. */
   public commit(choice: T): void {
     const answer = this.answer();
-    this.answeredAs = answer;
+    this.answeredAsProperty.value = answer;
     this.choiceProperty.value = choice;
     this.verdictProperty.value = choice === answer ? "right" : "wrong";
   }
 
   public reset(): void {
-    this.answeredAs = null;
+    this.answeredAsProperty.reset();
     this.choiceProperty.reset();
     this.verdictProperty.reset();
   }
@@ -60,6 +68,7 @@ export class Prediction<T> {
       property.unlink(this.rearmListener);
     }
     this.revealedProperty.dispose();
+    this.answeredAsProperty.dispose();
     this.choiceProperty.dispose();
     this.verdictProperty.dispose();
   }

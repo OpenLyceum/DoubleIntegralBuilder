@@ -13,28 +13,31 @@ export type PolarRegion = (typeof polarRegions)[number];
 /** The adjustable annular sector a ≤ r ≤ b, 0 ≤ θ ≤ β. Other regions ignore it. */
 export type SectorShape = { readonly inner: number; readonly outer: number; readonly angle: number };
 
+/** Writes a decimal bound; views pass one that follows the locale. */
+type FormatNumber = (value: number) => string;
+
 type RegionEntry = {
   readonly theta: (shape: SectorShape) => readonly [number, number];
   readonly inner: (theta: number, shape: SectorShape) => number;
   readonly outer: (theta: number, shape: SectorShape) => number;
   /** The iterated integral's bounds, as RichText: [θ from, θ to, r from, r to]. */
-  readonly bounds: (shape: SectorShape) => readonly [string, string, string, string];
+  readonly bounds: (shape: SectorShape, formatNumber: FormatNumber) => readonly [string, string, string, string];
 };
 
 const TWO_PI = 2 * Math.PI;
-const decimal = (value: number) => `${toFixedNumber(value, 2)}`;
+const decimal: FormatNumber = (value) => `${toFixedNumber(value, 2)}`;
 /** A multiple of π in short form, such as 2π/3, when it is one; otherwise the radian value. */
-function angleLabel(angle: number): string {
+function angleLabel(angle: number, formatNumber: FormatNumber): string {
   for (const denominator of [1, 2, 3, 4, 6, 12]) {
     const numerator = (angle / Math.PI) * denominator;
-    // Angles are stored to 4 decimals, so allow for that rounding.
+    // The other form shows two decimals, so this tolerance is finer than anything displayed.
     if (Math.abs(numerator - roundSymmetric(numerator)) < 1e-3) {
       const top = roundSymmetric(numerator);
       const head = top === 1 ? "π" : `${top}π`;
       return denominator === 1 ? head : `${head}/${denominator}`;
     }
   }
-  return decimal(angle);
+  return formatNumber(angle);
 }
 
 const regionLibrary: Readonly<Record<PolarRegion, RegionEntry>> = {
@@ -42,7 +45,12 @@ const regionLibrary: Readonly<Record<PolarRegion, RegionEntry>> = {
     theta: (shape) => [0, shape.angle],
     inner: (_theta, shape) => shape.inner,
     outer: (_theta, shape) => shape.outer,
-    bounds: (shape) => ["0", angleLabel(shape.angle), decimal(shape.inner), decimal(shape.outer)],
+    bounds: (shape, formatNumber) => [
+      "0",
+      angleLabel(shape.angle, formatNumber),
+      formatNumber(shape.inner),
+      formatNumber(shape.outer),
+    ],
   },
   disk: { theta: () => [0, TWO_PI], inner: () => 0, outer: () => 1, bounds: () => ["0", "2π", "0", "1"] },
   annulus: { theta: () => [0, TWO_PI], inner: () => 0.5, outer: () => 1, bounds: () => ["0", "2π", "1/2", "1"] },
@@ -164,9 +172,19 @@ export function polarIntegral(region: PolarRegion, shape: SectorShape, integrand
   );
 }
 
+/** The iterated integral's bounds, as RichText: [θ from, θ to, r from, r to]. */
+export function polarBounds(region: PolarRegion, shape: SectorShape, formatNumber: FormatNumber = decimal) {
+  return regionLibrary[region].bounds(shape, formatNumber);
+}
+
 /** The iterated integral as RichText, such as ∫₀^{2π} ∫₀^{1 + cos θ} f r dr dθ. */
-export function polarNotation(region: PolarRegion, shape: SectorShape, integrand: PolarIntegrand): string {
-  const [thetaFrom, thetaTo, rFrom, rTo] = regionLibrary[region].bounds(shape);
+export function polarNotation(
+  region: PolarRegion,
+  shape: SectorShape,
+  integrand: PolarIntegrand,
+  formatNumber: FormatNumber = decimal,
+): string {
+  const [thetaFrom, thetaTo, rFrom, rTo] = polarBounds(region, shape, formatNumber);
   const f = integrand === "one" ? "" : `(${polarIntegrandInR(integrand)}) `;
   return `∫<sub>${thetaFrom}</sub><sup>${thetaTo}</sup> ∫<sub>${rFrom}</sub><sup>${rTo}</sup> ${f}r dr dθ`;
 }

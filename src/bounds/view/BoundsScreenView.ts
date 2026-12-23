@@ -35,21 +35,18 @@ import {
   sliceBounds,
   total,
 } from "../../common/model/IntegralMath.js";
+import { plainMarkup as plain } from "../../common/plainMarkup.js";
+import { spokenIntegral, spokenNotation } from "../../common/spokenIntegral.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { BoundsModel } from "../model/BoundsModel.js";
 
 const SWEPT_SAMPLES = 60;
-const superscripts: Record<string, string> = { "2": "²", "3": "³" };
-/** Plain text for the canvas: <sup>2</sup> becomes ², other tags are dropped. */
-const plain = (markup: string) =>
-  markup
-    .replace(/<sup>([^<]*)<\/sup>/g, (_, power: string) => superscripts[power] ?? `^${power}`)
-    .replace(/<[^>]+>/g, "");
 
 export class BoundsScreenView extends LabView {
   public constructor(model: BoundsModel, options?: ScreenViewOptions) {
     const manager = StringManager.getInstance();
     const { controls: s, responses, screenSummary } = manager.getBoundsA11yStrings();
+    const common = Object.values(manager.getCommonA11yStrings());
     const { regionProperty, integrandProperty, sweepProperty, fractionProperty, playingProperty, properties } = model;
     const region = () => regionProperty.value;
     const sweep = () => sweepProperty.value;
@@ -66,21 +63,24 @@ export class BoundsScreenView extends LabView {
       () =>
         `∫ f d${innerName()} = ${format(innerIntegral(region(), sweep(), integrandProperty.value, model.outer), 4)}`,
     );
-    const swept = computed(properties, () => {
-      const [from] = outerRange(region(), sweep());
-      return `∫<sub>${format(from)}</sub><sup>${format(model.outer)}</sup> (∫ f d${innerName()}) d${outerName()} = ${format(accumulated(region(), sweep(), integrandProperty.value, model.outer), 4)}`;
-    });
+    const outerFrom = () => format(outerRange(region(), sweep())[0]);
+    const sweptIntegrand = () => `(∫ f d${innerName()}) d${outerName()}`;
+    const sweptValue = () => format(accumulated(region(), sweep(), integrandProperty.value, model.outer), 4);
+    const swept = computed(
+      properties,
+      () => `∫<sub>${outerFrom()}</sub><sup>${format(model.outer)}</sup> ${sweptIntegrand()} = ${sweptValue()}`,
+    );
     const whole = computed(
       [regionProperty, integrandProperty, sweepProperty, s.totalStringProperty],
       () => `${s.totalStringProperty.value}  ${format(total(region(), sweep(), integrandProperty.value), 4)}`,
     );
-    const details = computed([notationLine, active, inner, swept, whole, integrandProperty], () =>
+    const details = computed([notationLine, active, inner, swept, whole, integrandProperty, ...common], () =>
       [
         `f(x, y) = ${plain(integrandLabel(integrandProperty.value))}`,
-        plain(notationLine.value),
+        spokenNotation(region(), sweep()),
         active.value,
         inner.value,
-        plain(swept.value),
+        `${spokenIntegral(outerFrom(), format(model.outer), sweptIntegrand())} = ${sweptValue()}`,
         whole.value,
       ].join(". "),
     );
@@ -138,7 +138,7 @@ export class BoundsScreenView extends LabView {
       const outer = horizontal() ? modelY : modelX;
       fractionProperty.value = fractionProperty.range.constrainValue(toFixedNumber((outer - from) / (to - from), 3));
     };
-    addPlotDrag(plot, "pointer", moveSlice);
+    addPlotDrag(plot, "pointer", moveSlice, () => grip.announce());
     const grip = new PlotGrip(plot, moveSlice, () => active.value);
     // Either pair of arrow keys moves the slice along the outer variable.
     addPlotKeyboardDrag(
@@ -160,6 +160,7 @@ export class BoundsScreenView extends LabView {
         },
       },
       s.sliceGripHelpTextStringProperty,
+      grip.announce,
     );
     Multilink.multilink(properties, () => {
       const t = model.outer;

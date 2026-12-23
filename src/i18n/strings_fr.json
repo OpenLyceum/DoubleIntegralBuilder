@@ -6,11 +6,15 @@
     "polar": "Polaire"
   },
   "a11y": {
+    "common": {
+      "integral": "l’intégrale de {{from}} à {{to}} de {{integrand}}",
+      "integralSum": "{{first}} plus {{second}}"
+    },
     "volume": {
       "screenSummary": {
         "playArea": "Des colonnes sous la surface z = f(x, y) au-dessus du carré unité, la surface en fil de fer, un plan des points d’échantillonnage et un graphe log–log de l’erreur.",
         "controlArea": "Choisissez la fonction et le point d’échantillonnage, réglez le nombre de colonnes selon x et y, et tournez la vue.",
-        "interactionHint": "Comparez un coin et le milieu. À quelle vitesse chaque erreur diminue-t-elle quand n augmente ?"
+        "interactionHint": "Pour f = 1 + x² + y², comparez le coin inférieur gauche et le centre. À quelle vitesse chaque erreur diminue-t-elle quand n augmente ?"
       },
       "controls": {
         "sampling": "Point d’échantillonnage",
@@ -33,16 +37,18 @@
         "lowerRight": "Coin inférieur droit",
         "upperLeft": "Coin supérieur gauche",
         "errorPlot": "|erreur| pour n × n colonnes",
+        "errorPlotOffGrid": "{{columns}} × {{rows}} : hors de cette courbe",
         "errorFloor": "Le graphique place les résultats exacts et les erreurs de 10⁻¹² ou moins à sa limite inférieure.",
         "predictVolume": "Ces colonnes vont-elles surestimer le volume, l’égaler ou le sous-estimer ?",
         "over": "Au-dessus",
         "exact": "Exact",
         "under": "En dessous",
-        "predictRight": "Exact.",
+        "predictRight": "Bonne réponse.",
         "predictWrong": "Pas tout à fait.",
-        "overAnswer": "Les colonnes contiennent plus que le solide : Σ > V.",
-        "exactAnswer": "Les colonnes égalent exactement le solide : Σ = V.",
-        "underAnswer": "Les colonnes contiennent moins que le solide : Σ < V.",
+        "predictFeedback": "{{verdict}} Avec {{columns}} × {{rows}} colonnes, {{answer}}",
+        "overAnswer": "Σ > V : les colonnes contiennent plus que le solide.",
+        "exactAnswer": "Σ = V : les colonnes égalent exactement le solide.",
+        "underAnswer": "Σ < V : les colonnes contiennent moins que le solide.",
         "gateVolume": "Prédisez d’abord : le volume exact, l’erreur et son graphique apparaissent après votre réponse."
       },
       "responses": {
@@ -84,15 +90,15 @@
     },
     "polar": {
       "screenSummary": {
-        "playArea": "Une région du plan découpée en cellules polaires par des cercles et des rayons, ombrée selon l’intégrande, avec une cellule sélectionnée encadrée et ses côtés Δr et r Δθ indiqués.",
-        "controlArea": "Choisis la région et l’intégrande, règle les divisions radiales et angulaires, et compare la somme polaire avec et sans le facteur r.",
-        "interactionHint": "Choisis une cellule près du centre et une près du bord. Pourquoi celle de l’extérieur a-t-elle plus d’aire pour les mêmes Δr et Δθ ?"
+        "playArea": "Une région du plan découpée en cellules polaires par des cercles et des rayons, ombrée selon la fonction, avec une cellule sélectionnée encadrée et son côté Δr et son arc médian r̄ Δθ indiqués.",
+        "controlArea": "Choisissez la région et la fonction, réglez les divisions radiales et angulaires, et comparez la somme polaire avec et sans le facteur r.",
+        "interactionHint": "Choisissez une cellule près du centre et une près du bord. Pourquoi celle de l’extérieur a-t-elle plus d’aire pour les mêmes Δr et Δθ ?"
       },
       "controls": {
         "region": "Région",
         "regionHelpText": "Choisir la région d’intégration en coordonnées polaires.",
-        "integrand": "Intégrande",
-        "integrandHelpText": "Choisir l’intégrande à symétrie radiale f(r).",
+        "integrand": "Fonction à intégrer",
+        "integrandHelpText": "Choisir la fonction à symétrie radiale f(r) à intégrer.",
         "radial": "Divisions radiales",
         "radialHelpText": "Régler le nombre de subdivisions radiales concentriques.",
         "angular": "Divisions angulaires",
@@ -103,7 +109,7 @@
         "cardioid": "Cardioïde r ≤ 1 + cos θ",
         "petal": "Pétale de rose r ≤ cos 2θ",
         "cellPicker": "Sélecteur de cellule polaire",
-        "cellPickerHelp": "Utilise les flèches gauche et droite pour avancer en θ, et haut et bas pour avancer en r.",
+        "cellPickerHelp": "Utilisez les flèches gauche et droite pour avancer en θ, et haut et bas pour avancer en r.",
         "innerGrip": "Rayon intérieur a",
         "innerGripHelpText": "Ajuster le rayon intérieur a du secteur annulaire.",
         "outerGrip": "Rayon extérieur b",
@@ -115,10 +121,10 @@
         "exact": "∬ f dA =",
         "cell": "Cellule sélectionnée : r̄ = {{r}}, Δr = {{dr}}, Δθ = {{dTheta}}",
         "cellArea": "Son aire ½(r₂² − r₁²)Δθ = r̄ Δr Δθ = {{area}}",
-        "cellNaive": "Sans le r, on obtient Δr Δθ = {{naive}}"
+        "cellNaive": "Sans le r, on obtient Δr Δθ = {{naive}}",
+        "collapsed": "Avec n = 1, le seul secteur est évalué en θ = π, où r = 0 : ses cellules sont d’aire nulle."
       },
       "responses": {
-        "cellSelected": "Cellule polaire sélectionnée ; comparaison des aires avec et sans r mise à jour.",
         "regionChanged": "Région polaire mise à jour ; grille et intégrales recalculées."
       }
     }

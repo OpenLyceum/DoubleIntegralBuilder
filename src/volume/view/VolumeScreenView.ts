@@ -1,5 +1,6 @@
 import { DerivedProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { roundSymmetric, Vector2 } from "scenerystack/dot";
+import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, Node, RichText, VBox } from "scenerystack/scenery";
 import type { ScreenViewOptions } from "scenerystack/sim";
 import { Utterance } from "scenerystack/utterance-queue";
@@ -7,6 +8,7 @@ import { GatedNode } from "../../common/GatedNode.js";
 import {
   addPlotDrag,
   addPlotKeyboardDrag,
+  announcer,
   button,
   comboBox,
   computed,
@@ -30,6 +32,7 @@ import {
   volumeEstimate,
 } from "../../common/model/IntegralMath.js";
 import { orthographic } from "../../common/Projection.js";
+import { plainMarkup as plain } from "../../common/plainMarkup.js";
 import Colors from "../../DoubleIntegralBuilderColors.js";
 import { VOLUME_ERROR_FLOOR } from "../../DoubleIntegralBuilderConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -77,14 +80,6 @@ function drawTurntable(
   context.globalAlpha = 1;
 }
 
-const superscripts: Record<string, string> = { "2": "²", "3": "³" };
-/** Plain text for the canvas: <sup>2</sup> becomes ², other tags are dropped. */
-function canvasText(markup: string): string {
-  return markup
-    .replace(/<sup>([^<]*)<\/sup>/g, (_, power: string) => superscripts[power] ?? `^${power}`)
-    .replace(/<[^>]+>/g, "");
-}
-
 /** A floor plan in the lower left that shows the sample point of every cell without occlusion. */
 function drawFloorPlan(
   context: CanvasRenderingContext2D,
@@ -127,7 +122,10 @@ function roofHeight(integrand: Integrand): number {
 
 /**
  * |error| against n for n × n columns with the current sample point, on log–log axes in the
- * top-right corner: the midpoint rule falls twice as steeply as a corner rule.
+ * top-left corner. A corner rule is first order in general, half as steep as the midpoint rule,
+ * but not always: on n × n grids of these symmetric integrands the lower-right and upper-left
+ * corners cancel their first-order errors, and `waves` vanishes on the boundary, so every corner
+ * is second order there. Off the n × n line there is no marker and `offGridLabel` says so.
  */
 function drawErrorInset(
   context: CanvasRenderingContext2D,
@@ -138,6 +136,7 @@ function drawErrorInset(
   rows: number,
   title: string,
   floorLabel: string,
+  offGridLabel: string,
 ): void {
   const box = { left: 62, right: 205, top: 48, bottom: 128 };
   const counts = Array.from({ length: 12 }, (_, i) => i + 1);
@@ -172,7 +171,8 @@ function drawErrorInset(
   if (columns === rows) {
     dot(context, [px(columns), py(errors[columns - 1] ?? 0)], colors.accent, 5);
   }
-  plotLabel(context, title, [box.left - 4, box.top - 10], colors.ink);
+  plotLabel(context, title, [box.left - 4, box.top - 28], colors.ink);
+  plotLabel(context, offGridLabel, [box.left - 4, box.top - 10], colors.ink);
   plotLabel(context, `1e${high}`, [box.left - 40, box.top + 4], colors.ink);
   plotLabel(
     context,
@@ -210,17 +210,38 @@ export class VolumeScreenView extends LabView {
     );
     const exactLine = computed(properties, () => `V = ${format(exact(), 5)}`);
     const error = computed(properties, () => `ΔV = Σ − V = ${format(volumeEstimate(cells()) - exact(), 5)}`);
-    const plain = (markup: string) => markup.replace(/<sup>([^<]*)<\/sup>/g, "^$1").replace(/<[^>]+>/g, "");
-    const feedback = computed(properties, () => {
-      const verdict = prediction.verdictProperty.value;
-      const answer = prediction.answeredAs;
-      if (verdict === null || answer === null) {
-        return "";
-      }
-      return `${verdict === "right" ? s.predictRightStringProperty.value : s.predictWrongStringProperty.value} ${
-        s[`${answer}AnswerStringProperty`].value
-      }`;
-    });
+    // Names the grid that was judged: another grid may have another answer.
+    const feedback = computed(
+      [
+        prediction.verdictProperty,
+        prediction.answeredAsProperty,
+        model.judgedGridProperty,
+        s.predictFeedbackStringProperty,
+      ],
+      () => {
+        const verdict = prediction.verdictProperty.value;
+        const answer = prediction.answeredAsProperty.value;
+        const grid = model.judgedGridProperty.value;
+        if (verdict === null || answer === null || grid === null) {
+          return "";
+        }
+        return StringUtils.fillIn(s.predictFeedbackStringProperty.value, {
+          verdict: (verdict === "right" ? s.predictRightStringProperty : s.predictWrongStringProperty).value,
+          columns: format(grid.columns),
+          rows: format(grid.rows),
+          answer: s[`${answer}AnswerStringProperty`].value,
+        });
+      },
+    );
+    // The error plot covers n × n grids only; empty when the current grid is one.
+    const offGrid = computed([columnsProperty, rowsProperty, s.errorPlotOffGridStringProperty], () =>
+      columnsProperty.value === rowsProperty.value
+        ? ""
+        : StringUtils.fillIn(s.errorPlotOffGridStringProperty.value, {
+            columns: format(columnsProperty.value),
+            rows: format(rowsProperty.value),
+          }),
+    );
     const details = computed(
       [
         estimate,
@@ -230,6 +251,7 @@ export class VolumeScreenView extends LabView {
         samplingName,
         integrandProperty,
         s.errorFloorStringProperty,
+        offGrid,
         feedback,
         revealedProperty,
         predictFirstProperty,
@@ -239,12 +261,12 @@ export class VolumeScreenView extends LabView {
         // The volume and the error answer the prediction, so the description holds them back too.
         const verdict = predictFirstProperty.value && feedback.value ? `${feedback.value} ` : "";
         return revealedProperty.value
-          ? `${start} ${verdict}V = ${format(exact(), 5)}. ${plain(error.value)}. ${s.errorFloorStringProperty.value}`
+          ? `${start} ${verdict}V = ${format(exact(), 5)}. ${plain(error.value)}. ${s.errorFloorStringProperty.value}${offGrid.value && ` ${offGrid.value}.`}`
           : `${start} ${s.predictVolumeStringProperty.value} ${s.gateVolumeStringProperty.value}`;
       },
     );
     const plot = new PlotCanvas(
-      [...properties, s.errorPlotStringProperty, s.errorFloorStringProperty],
+      [...properties, s.errorPlotStringProperty, s.errorFloorStringProperty, offGrid],
       (context, colors) => {
         const project = orthographic(rotationProperty.value, 27, 122, [369, 355]);
         const floor: Point3[] = [
@@ -307,7 +329,7 @@ export class VolumeScreenView extends LabView {
         }
         context.globalAlpha = 1;
         drawFloorPlan(context, colors, cells(), columnsProperty.value, rowsProperty.value, crowded);
-        plotLabel(context, `z = ${canvasText(integrandLabel(integrand))}`, [16, 405], colors.alternate);
+        plotLabel(context, `z = ${plain(integrandLabel(integrand))}`, [16, 405], colors.alternate);
         if (revealedProperty.value) {
           drawErrorInset(
             context,
@@ -318,6 +340,7 @@ export class VolumeScreenView extends LabView {
             rowsProperty.value,
             s.errorPlotStringProperty.value,
             `≤ ${VOLUME_ERROR_FLOOR.toExponential()}`,
+            offGrid.value,
           );
         }
         plotLabel(context, "x", xy([1.2, 0, 0]), colors.ink);
@@ -371,6 +394,7 @@ export class VolumeScreenView extends LabView {
         },
       },
       s.rotateSolidHelpStringProperty,
+      announcer(dragSurface, () => `${s.rotationStringProperty.value} ${format(rotationProperty.value)}°`),
     );
     const panelText = (value: TReadOnlyProperty<string>, bold = false) =>
       new RichText(value, {
@@ -381,8 +405,17 @@ export class VolumeScreenView extends LabView {
     const reading = (value: TReadOnlyProperty<string>) =>
       new RichText(value, { font: "15px sans-serif", maxWidth: 300, fill: Colors.textColorProperty });
     const comparisonButtons = comparisons.map((choice) =>
-      button(s[`${choice}StringProperty`], () => prediction.commit(choice), s.predictVolumeStringProperty),
+      button(
+        s[`${choice}StringProperty`],
+        () => {
+          model.predict(choice);
+          announceFeedback();
+        },
+        s.predictVolumeStringProperty,
+      ),
     );
+    const feedbackNode = panelText(feedback);
+    const announceFeedback = announcer(feedbackNode, () => feedback.value);
     const listParent = new Node();
     super(
       {
@@ -424,7 +457,7 @@ export class VolumeScreenView extends LabView {
             children: [
               panelText(s.predictVolumeStringProperty, true),
               new HBox({ spacing: 8, children: comparisonButtons }),
-              panelText(feedback),
+              feedbackNode,
             ],
           }),
           new GatedNode(

@@ -16,4 +16,21 @@ describe("Volume prediction", () => {
     expect(model.comparison).toBe("under");
     model.dispose();
   });
+
+  it("remembers the grid each answer was judged on", () => {
+    const model = new VolumeModel();
+    model.integrandProperty.value = "plane";
+    model.samplingProperty.value = "lowerRight";
+    model.predict("exact");
+    expect(model.prediction.verdictProperty.value).toBe("right");
+    model.rowsProperty.value = 12;
+    // The first-order errors in x and y only cancel on an n × n grid.
+    expect(model.comparison).toBe("under");
+    expect(model.judgedGridProperty.value).toEqual({ columns: 4, rows: 4 });
+    model.predict("under");
+    expect(model.prediction.verdictProperty.value).toBe("right");
+    expect(model.prediction.answeredAs).toBe("under");
+    expect(model.judgedGridProperty.value).toEqual({ columns: 4, rows: 12 });
+    model.dispose();
+  });
 });

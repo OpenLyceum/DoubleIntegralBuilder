@@ -88,6 +88,11 @@ export class StringManager {
     };
   }
 
+  /** Accessibility strings used by more than one screen. */
+  public getCommonA11yStrings() {
+    return stringProperties.a11y.common;
+  }
+
   /** Accessibility strings for the Volume screen. */
   public getVolumeA11yStrings() {
     return stringProperties.a11y.volume;

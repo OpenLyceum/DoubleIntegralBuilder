@@ -67,13 +67,13 @@ test("the sector grips reshape the region from the keyboard", async ({ page }) =
   await page.goto("/?ea&screens=3");
   const outer = page.getByRole("application", { name: "Outer radius b", exact: true });
   await outer.press("ArrowLeft");
-  await expect(page.getByText(/∫0\.4\^\(1\.15\) r dr dθ/).first()).toBeAttached();
+  await expect(page.getByText(/from 0\.4 to 1\.15 of r dr dθ/).first()).toBeAttached();
   const angle = page.getByRole("application", { name: "Opening angle β", exact: true });
   for (let i = 0; i < 4; i++) {
     await angle.press("ArrowRight");
   }
   // 2π/3 + 4 × π/24 = 5π/6.
-  await expect(page.getByText(/∫0\^\(5π\/6\)/).first()).toBeAttached();
+  await expect(page.getByText(/from 0 to 5π\/6 of/).first()).toBeAttached();
   await page.getByRole("button", { name: /^Region/ }).press("Enter");
   await page.getByRole("option", { name: /Unit disk/ }).press("Enter");
   await expect(outer).toBeHidden();

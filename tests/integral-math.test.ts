@@ -4,11 +4,13 @@ import {
   accumulated,
   evaluate,
   exactVolume,
+  type Integrand,
   innerIntegral,
   integrands,
   notation,
   outerRange,
   regions,
+  type Sampling,
   type Sweep,
   sliceBounds,
   total,
@@ -37,6 +39,21 @@ describe("volume columns", () => {
     // The midpoint rule is second order: doubling n quarters the error.
     expect(error(4) / error(8)).toBeCloseTo(4, 1);
   });
+
+  it("has first-order corners except where symmetry or the boundary cancels the error", () => {
+    const order = (integrand: Integrand, sampling: Sampling) => {
+      const error = (n: number) =>
+        Math.abs(volumeEstimate(volumeCells(n, n, sampling, integrand)) - exactVolume(integrand));
+      return Math.log2(error(6) / error(12));
+    };
+    for (const integrand of ["paraboloid", "product", "plane"] as const) {
+      expect(order(integrand, "lowerLeft"), integrand).toBeCloseTo(1, 0);
+      expect(order(integrand, "upperRight"), integrand).toBeCloseTo(1, 0);
+    }
+    expect(order("paraboloid", "lowerRight")).toBeCloseTo(2, 1);
+    expect(order("product", "upperLeft")).toBeCloseTo(2, 1);
+    expect(order("waves", "lowerLeft")).toBeCloseTo(2, 1);
+  });
 });
 
 describe("iterated integrals", () => {
@@ -53,9 +70,18 @@ describe("iterated integrals", () => {
   it("integrates the same function to the same value in both orders", () => {
     for (const region of regions) {
       for (const integrand of integrands) {
-        expect(total(region, "horizontal", integrand)).toBeCloseTo(total(region, "vertical", integrand), 3);
+        expect(total(region, "horizontal", integrand)).toBeCloseTo(total(region, "vertical", integrand), 6);
       }
     }
+  });
+
+  it("matches known integrals other than the area", () => {
+    const products = { parabolaLine: 3 / 2, triangle: 1 / 2, lens: 1 / 3, quarterDisk: 1 / 2 } as const;
+    for (const region of regions) {
+      expect(total(region, "horizontal", "product"), region).toBeCloseTo(products[region], 6);
+    }
+    expect(total("triangle", "vertical", "plane")).toBeCloseTo(1 / 2, 6);
+    expect(total("quarterDisk", "vertical", "paraboloid")).toBeCloseTo((3 * Math.PI) / 8, 6);
   });
 
   it("switches the vertical bounds at x = 1 and writes two pieces", () => {

@@ -2,6 +2,7 @@ import { NumberProperty, StringUnionProperty } from "scenerystack/axon";
 import { Range, toFixedNumber } from "scenerystack/dot";
 import type { TModel } from "scenerystack/joist";
 import {
+  cellArea,
   type PolarCell,
   type PolarIntegrand,
   type PolarRegion,
@@ -89,6 +90,14 @@ export class PolarModel implements TModel {
     return this.cells[wedge]?.[step] ?? null;
   }
 
+  /**
+   * True when every cell has zero area: a cardioid cut into a single wedge, which is read at
+   * θ = π, where r = 0.
+   */
+  public get collapsed(): boolean {
+    return this.cells.flat().every((cell) => cellArea(cell) < 1e-12);
+  }
+
   /** Moves the selection by whole cells; θ wraps around a closed region, r stops at the ends. */
   public moveSelection(dWedge: number, dStep: number): void {
     const [wedge, step] = this.selection;
@@ -116,8 +125,9 @@ export class PolarModel implements TModel {
     );
   }
 
+  /** Sets the sector's opening angle, unrounded so that repeated small steps in π/180 do not drift. */
   public setAngle(value: number): void {
-    this.angleProperty.value = this.angleProperty.range.constrainValue(toFixedNumber(value, 4));
+    this.angleProperty.value = this.angleProperty.range.constrainValue(value);
   }
 
   public reset(): void {

@@ -20,6 +20,19 @@ describe("Prediction", () => {
     scene.dispose();
   });
 
+  it("notifies when two right answers in a row differ", () => {
+    let answer = "exact";
+    const prediction = new Prediction<string>(() => answer);
+    const heard: (string | null)[] = [];
+    prediction.answeredAsProperty.lazyLink((value) => heard.push(value));
+    prediction.commit("exact");
+    answer = "under";
+    prediction.commit("under");
+    expect(prediction.verdictProperty.value).toBe("right");
+    expect(heard).toEqual(["exact", "under"]);
+    prediction.dispose();
+  });
+
   it("asks again when the scene changes, and stops listening once disposed", () => {
     const scene = new NumberProperty(1);
     const prediction = new Prediction<number>(() => 1, [scene]);

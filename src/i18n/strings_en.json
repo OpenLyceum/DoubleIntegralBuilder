@@ -6,11 +6,15 @@
     "polar": "Polar"
   },
   "a11y": {
+    "common": {
+      "integral": "the integral from {{from}} to {{to}} of {{integrand}}",
+      "integralSum": "{{first}} plus {{second}}"
+    },
     "volume": {
       "screenSummary": {
         "playArea": "Columns under the surface z = f(x, y) over the unit square, the surface as a wireframe, a floor plan of the sample points, and a log–log graph of the error.",
         "controlArea": "Choose the integrand and the sample point, set the number of columns along x and y, and turn the view.",
-        "interactionHint": "Compare a corner sample with the midpoint. How fast does each error shrink as n grows?"
+        "interactionHint": "For f = 1 + x² + y², compare the lower-left corner with the midpoint. How fast does each error shrink as n grows?"
       },
       "controls": {
         "sampling": "Sample location",
@@ -33,6 +37,7 @@
         "lowerRight": "Lower-right corner",
         "upperLeft": "Upper-left corner",
         "errorPlot": "|error| for n × n columns",
+        "errorPlotOffGrid": "{{columns}} × {{rows}}: not on this curve",
         "errorFloor": "The error plot groups exact results and errors of 10⁻¹² or less at its lower limit.",
         "predictVolume": "Will these columns overestimate, match or underestimate the volume?",
         "over": "Over",
@@ -40,9 +45,10 @@
         "under": "Under",
         "predictRight": "Right.",
         "predictWrong": "Not quite.",
-        "overAnswer": "The columns hold more than the solid: Σ > V.",
-        "exactAnswer": "The columns match the solid exactly: Σ = V.",
-        "underAnswer": "The columns hold less than the solid: Σ < V.",
+        "predictFeedback": "{{verdict}} With {{columns}} × {{rows}} columns, {{answer}}",
+        "overAnswer": "Σ > V: the columns hold more than the solid.",
+        "exactAnswer": "Σ = V: the columns match the solid exactly.",
+        "underAnswer": "Σ < V: the columns hold less than the solid.",
         "gateVolume": "Predict first: the exact volume, the error and the error plot appear once you answer."
       },
       "responses": {
@@ -84,7 +90,7 @@
     },
     "polar": {
       "screenSummary": {
-        "playArea": "A region in the plane cut into polar cells by circles and rays, shaded by the integrand, with one selected cell outlined and its sides Δr and r Δθ marked.",
+        "playArea": "A region in the plane cut into polar cells by circles and rays, shaded by the integrand, with one selected cell outlined and its side Δr and middle arc r̄ Δθ marked.",
         "controlArea": "Choose the region and the integrand, set the radial and angular divisions, and compare the polar sum with and without the factor r.",
         "interactionHint": "Pick a cell near the center and one near the rim. Why does the outer one have more area for the same Δr and Δθ?"
       },
@@ -115,10 +121,10 @@
         "exact": "∬ f dA =",
         "cell": "Selected cell: r̄ = {{r}}, Δr = {{dr}}, Δθ = {{dTheta}}",
         "cellArea": "Its area ½(r₂² − r₁²)Δθ = r̄ Δr Δθ = {{area}}",
-        "cellNaive": "Dropping r gives Δr Δθ = {{naive}}"
+        "cellNaive": "Dropping r gives Δr Δθ = {{naive}}",
+        "collapsed": "With n = 1 the only wedge is read at θ = π, where r = 0, so its cells have no area."
       },
       "responses": {
-        "cellSelected": "Polar cell selected; area comparison with and without r updated.",
         "regionChanged": "Polar region updated; grid and integral readouts recalculated."
       }
     }

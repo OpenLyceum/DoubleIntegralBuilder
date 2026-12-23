@@ -61,6 +61,14 @@ describe("polar sums", () => {
     expect(polarSum(polarCells("disk", shape, 40, 40), "one", false)).toBeCloseTo(2 * Math.PI, 10);
   });
 
+  it("need three wedges to be exact for the cardioid's area", () => {
+    const sum = (n: number) => polarSum(polarCells("cardioid", shape, 4, n), "one");
+    expect(sum(1)).toBeCloseTo(0, 12);
+    expect(sum(2)).toBeCloseTo(Math.PI, 12);
+    expect(sum(3)).toBeCloseTo((3 * Math.PI) / 2, 12);
+    expect(sum(4)).toBeCloseTo((3 * Math.PI) / 2, 12);
+  });
+
   it("write the iterated integral with its bounds", () => {
     expect(polarNotation("cardioid", shape, "one")).toBe(
       "∫<sub>0</sub><sup>2π</sup> ∫<sub>0</sub><sup>1 + cos θ</sup> r dr dθ",
@@ -72,6 +80,29 @@ describe("polar sums", () => {
 });
 
 describe("PolarModel", () => {
+  it("reaches 5π/6 in 30 fine steps from the default angle", () => {
+    const model = new PolarModel();
+    for (let i = 0; i < 30; i++) {
+      model.setAngle(model.angleProperty.value + Math.PI / 180);
+    }
+    expect(model.angleProperty.value).toBeCloseTo((5 * Math.PI) / 6, 10);
+    expect(polarNotation("sector", model.shape, "one")).toContain("5π/6");
+    model.dispose();
+  });
+
+  it("reports a collapsed grid only for a cardioid cut into one wedge", () => {
+    const model = new PolarModel();
+    model.angularProperty.value = 1;
+    for (const region of polarRegions) {
+      model.regionProperty.value = region;
+      expect(model.collapsed, region).toBe(region === "cardioid");
+    }
+    model.regionProperty.value = "cardioid";
+    model.angularProperty.value = 2;
+    expect(model.collapsed).toBe(false);
+    model.dispose();
+  });
+
   it("keeps the sector at least 0.1 thick and the selection on the grid", () => {
     const model = new PolarModel();
     model.setInnerRadius(1.25);

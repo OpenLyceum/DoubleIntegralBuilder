@@ -48,12 +48,16 @@ The chain is `doubleIntegralBuilderQueryParameters` → `DoubleIntegralBuilderPr
 | Bounds | tap or drag on the plot, or drag the slice grip | arrow keys on the grip move along the outer axis (0.05, Shift 0.01); slider; Sweep |
 | Polar | tap a cell; drag the sector grips | cell picker (left/right in \(\theta\), up/down in \(r\)); grips in the order `[picker, outerGrip, innerGrip, angleGrip]` (\(a\), \(b\): 0.05, Shift 0.01; \(\beta\): \(\pi/24\), Shift \(\pi/180\)) |
 
-The Volume `GatedNode` hides the exact volume and \(\Delta V\) on screen and in the PDOM until the prediction is made; the error inset is drawn only once revealed. Integrand and sample-point changes are announced as context responses.
+The Volume `GatedNode` hides the exact volume and \(\Delta V\) on screen and in the PDOM until the prediction is made; the error inset is drawn only once revealed. Integrand and sample-point changes are announced as context responses. So are the prediction feedback, the new value after a grip or the solid is moved, and the selected polar cell with its area (`announcer` in `LabView.ts`). Integrals are described in words by `spokenIntegral.ts`, from the bounds rather than the RichText notation.
 
 ## Testing
 
 - `tests/integral-math.test.ts`: sample points per column; every integrand's exact volume, with corner and midpoint sums converging; each region's area in both orders; the same integral in both orders (Fubini); the two-piece split at \(x = 1\); accumulation up to the slice; the slice staying inside the region during a sweep.
 - `tests/polar-math.test.ts`: the polar regions' areas; radial integrals over the unit disk; the cell-area identity; exactness for constant radial bounds; convergence for a curved boundary while the sum without \(r\) converges to the wrong value; `polarNotation`; `PolarModel` thickness and selection clamping.
 - `tests/prediction.test.ts`, `tests/volume-prediction.test.ts`: the shared `Prediction`, and Volume re-arming on a new sample point but not a finer grid.
+- `tests/spoken-integral.test.ts`: the words for all eight region and direction combinations, and for polar bounds.
+- `tests/reset.test.ts`: Reset All on each model.
 - `tests/preferences.test.ts`: the preference starts from `predictFirst` and resets to it.
 - `tests/browser/plot-keyboard.spec.ts`: keyboard operation of the plot and grips in a real browser.
+- `tests/browser/plot-pointer.spec.ts`: picking a polar cell, the angle grip at \(\theta = 0\), and flicking the solid.
+- `tests/browser/announcements.spec.ts`: live-region announcements, feedback after a grid change, `predictFirst=false`, and spoken and localized bounds.

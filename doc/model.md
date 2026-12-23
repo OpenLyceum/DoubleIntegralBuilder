@@ -29,8 +29,8 @@ The sample point is a corner (lower-left, lower-right, upper-left, upper-right) 
 | `one` | \(1\) | \(1\) |
 
 - A **floor plan** shows every cell and its sample point without 3D occlusion.
-- **Predict, then reveal:** students first say whether the columns will **overestimate**, **match** or **underestimate** \(V\) (match means within \(10^{-9}\max(1, |V|)\)). The exact volume, \(\Delta V\) and the error inset stay hidden until they answer. The answer is judged when given; a new integrand or sample point asks again, a finer grid does not.
-- The **error inset** plots \(|\Sigma_{n \times n} - V|\) against \(n = 1, \dots, 12\) on log–log axes (floored at \(10^{-12}\)) for the current integrand and sample point. The corner rules fall like \(1/n\), the midpoint rule like \(1/n^2\), and the midpoint rule is exact for `plane`, `product` and `one`.
+- **Predict, then reveal:** students first say whether the columns will **overestimate**, **match** or **underestimate** \(V\) (match means within \(10^{-9}\max(1, |V|)\)). The exact volume, \(\Delta V\) and the error inset stay hidden until they answer. The answer is judged when given; a new integrand or sample point asks again, a finer grid does not. Because the right answer can change with the grid (for `plane` with a lower-right corner it is a match on \(n \times n\) but not on \(4 \times 12\)), the feedback names the grid it judged.
+- The **error inset** plots \(|\Sigma_{n \times n} - V|\) against \(n = 1, \dots, 12\) on log–log axes (floored at \(10^{-12}\)) for the current integrand and sample point. The midpoint rule falls like \(1/n^2\), and is exact for `plane`, `product` and `one`. Corner rules are first order (\(1/n\)) in general, but on these grids only the lower-left and upper-right corners of `paraboloid`, `product` and `plane` show it. At the lower-right and upper-left corners the first-order errors in \(x\) and \(y\) cancel, because the integrands are symmetric in \(x\) and \(y\) and the grid is \(n \times n\): the error is second order, or zero for `plane`. `waves` vanishes on the boundary, so all its corners are second order. An unequal grid has no marker on the curve, and the plot says so.
 
 | Control | Range | Default | Step |
 |---|---|---|---|
@@ -92,11 +92,11 @@ Each wedge reads its radial bounds at its middle angle \(\theta^*\) and samples 
 
 - the iterated integral \(\int_\alpha^\beta \int_{r_{\text{in}}}^{r_{\text{out}}} f\,r\,dr\,d\theta\);
 - the polar sum \(\sum f(\bar{r})\,\bar{r}\,\Delta r\,\Delta\theta\);
-- the same sum without \(r\), \(\sum f(\bar{r})\,\Delta r\,\Delta\theta\), which converges to the wrong number (\(2\pi\) instead of \(\pi\) for the unit disk with \(f = 1\));
+- the same sum without \(r\), \(\sum f(\bar{r})\,\Delta r\,\Delta\theta\), which converges to the wrong number (\(2\pi\) instead of \(\pi\) for the unit disk with \(f = 1\)), apart from coincidences: on the sector with \(f = 1\) both sums agree whenever \(a + b = 2\);
 - the exact integral;
 - for the selected cell: \(\bar{r}\), \(\Delta r\), \(\Delta\theta\), its area \(\bar{r}\,\Delta r\,\Delta\theta\) and the bare product \(\Delta r\,\Delta\theta\).
 
-With \(f = 1\) the polar sum is exact for any region with constant radial bounds (sector, disk, annulus), and also for the cardioid, because \(\tfrac{1}{2}(1 + \cos\theta)^2\) is a trigonometric polynomial that the midpoint rule integrates exactly over a full period.
+With \(f = 1\) the polar sum is exact for any region with constant radial bounds (sector, disk, annulus), and also for the cardioid, because \(\tfrac{1}{2}(1 + \cos\theta)^2\) is a trigonometric polynomial that the midpoint rule integrates exactly over a full period from \(n = 3\) wedges on. With \(n = 2\) the cardioid sum is \(\pi\) instead of \(3\pi/2\), and with \(n = 1\) it is 0: the only wedge is read at \(\theta = \pi\), where \(r = 0\), so every cell collapses and the plot shows a note instead of the selected cell.
 
 | Control | Range | Default | Step |
 |---|---|---|---|

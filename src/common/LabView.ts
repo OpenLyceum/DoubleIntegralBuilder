@@ -16,6 +16,7 @@ import {
 import { ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
 import { ComboBox, HSlider, RectangularPushButton } from "scenerystack/sun";
+import { Utterance } from "scenerystack/utterance-queue";
 import Colors from "../DoubleIntegralBuilderColors.js";
 import {
   PANEL_GAP,
@@ -103,7 +104,8 @@ export function slider(
 
 /**
  * A drop-down list for choosing one of several named items. Labels may carry RichText markup.
- * The open list is drawn in `listParent`, which LabView keeps on top.
+ * The open list is drawn in `listParent`, which LabView keeps on top. The accessible name is
+ * also shown above the list, so sighted users see what is being chosen.
  */
 export function comboBox<T>(
   property: ConstructorParameters<typeof ComboBox<T>>[0],
@@ -111,8 +113,8 @@ export function comboBox<T>(
   listParent: Node,
   accessibleName: TReadOnlyProperty<string>,
   accessibleHelpText?: TReadOnlyProperty<string>,
-): ComboBox<T> {
-  return new ComboBox(
+): VBox {
+  const control = new ComboBox(
     property,
     choices.map((item) => ({
       value: item.value,
@@ -130,6 +132,7 @@ export function comboBox<T>(
       cornerRadius: 4,
     },
   );
+  return new VBox({ children: [text(accessibleName, 13, 288), control], spacing: 2, align: "left" });
 }
 
 /** A push button with a text label. */
@@ -364,21 +367,30 @@ export function addPlotDrag(plot: PlotCanvas, cursor: string, drag: PlotDrag, en
   return hitArea;
 }
 
+/** Returns a function that announces `read()` to screen readers, replacing its own unread announcement. */
+export function announcer(target: Node, read: () => string): () => void {
+  const utterance = new Utterance();
+  return () => {
+    utterance.alert = read();
+    target.addAccessibleContextResponse(utterance);
+  };
+}
+
+/** Arrow-key control of `target`. `announce` is called when a key press or hold ends. */
 export function addPlotKeyboardDrag(
   target: Node,
   name: TReadOnlyProperty<string>,
   options: ConstructorParameters<typeof KeyboardDragListener>[0],
-  accessibleHelpText?: TReadOnlyProperty<string>,
+  accessibleHelpText: TReadOnlyProperty<string>,
+  announce: () => void,
 ): void {
   target.tagName = "div";
   target.ariaRole = "application";
   target.accessibleNameBehavior = (_node, nodeOptions, label) => ({ ...nodeOptions, ariaLabel: label });
   target.accessibleName = name;
-  if (accessibleHelpText) {
-    target.accessibleHelpText = accessibleHelpText;
-  }
+  target.accessibleHelpText = accessibleHelpText;
   target.focusable = true;
-  const listener = new KeyboardDragListener(options);
+  const listener = new KeyboardDragListener({ ...options, end: announce });
   target.addInputListener(listener);
   target.addDisposable({
     dispose: () => {
@@ -390,14 +402,16 @@ export function addPlotKeyboardDrag(
 
 /**
  * Visible grab handle on a plot, above any drag surface. The caller places it in plot pixels.
- * The grip preserves the pointer grab offset and shows an optional readout.
+ * The grip preserves the pointer grab offset, shows a readout, and announces it after a move.
  */
 export class PlotGrip extends Node {
-  private readonly readout: (() => string) | null;
+  /** Announces the readout to screen readers. */
+  public readonly announce: () => void;
+  private readonly readout: () => string;
   private readonly label = new Text("", { font: "bold 13px sans-serif", fill: Colors.textColorProperty });
   private readonly labelBox: Rectangle;
 
-  public constructor(plot: PlotCanvas, drag: (x: number, y: number) => void, readout?: () => string) {
+  public constructor(plot: PlotCanvas, drag: (x: number, y: number) => void, readout: () => string) {
     const radius = 8;
     const halo = new Circle(radius + 7, { fill: Colors.secondaryPlotColorProperty, opacity: 0.3 });
     super({
@@ -411,7 +425,8 @@ export class PlotGrip extends Node {
         }),
       ],
     });
-    this.readout = readout ?? null;
+    this.readout = readout;
+    this.announce = announcer(this, readout);
     this.labelBox = new Rectangle(0, 0, 1, 1, {
       cornerRadius: 4,
       fill: Colors.panelBackgroundColorProperty,
@@ -429,10 +444,11 @@ export class PlotGrip extends Node {
         offset = this.translation.minus(plot.globalToLocalPoint(event.pointer.point));
       },
       drag: (event) => drag(...plotPoint(plot, event.pointer.point, offset)),
+      end: () => this.announce(),
     });
     listener.isHighlightedProperty.link((highlighted) => {
       halo.opacity = highlighted ? 0.5 : 0.3;
-      this.labelBox.visible = highlighted && this.readout !== null;
+      this.labelBox.visible = highlighted;
       this.updateLabel();
     });
     this.addInputListener(listener);
@@ -447,7 +463,7 @@ export class PlotGrip extends Node {
 
   /** Refreshes the readout and keeps it on the plot: above the grip, or below it near the top. */
   private updateLabel(): void {
-    if (!(this.readout && this.labelBox.visible)) {
+    if (!this.labelBox.visible) {
       return;
     }
     this.label.string = this.readout();
